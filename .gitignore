@@ -1,0 +1,43 @@
+# Python & IDE
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Raw TrashNet dataset (2,527 images) - teammates can run: python src/taidata.py
+data/
+
+# Heavy .pth weights (e.g., Paper1_ResNet50.pth is ~90MB and hits GitHub file limits)
+models/**/*.pth
+models/local_cpu/*.pth
+
+# Keep the lightweight TorchScript Edge model (~11.23 MB) & JSON benchmark results for App Demo
+!models/colab_gpu/Proposed_EcoLite_MFFNet_Edge.pt
+!models/local_cpu/waste_ablation_results.json
+
+# Demo prototype & early draft scripts (teammates will build the official App Demo)
+src/app_demo.py
+src/train_quick_baseline.py
+src/train_full_experiment.py
+
+# Copyrighted research PDFs (cited in docs/Bao_cao_cuoi_ky_Deep_Learning.md)
+paper/
+
+# Internal notes, prompts, study cheat sheets, and superseded proposal drafts
+TOM_TAT_PROJECT_DE_DOC.md
+docs/Tai_lieu_hieu_sau_va_on_van_dap_nhom.md
+docs/Bao_cao_ket_qua_cai_tien_va_so_sanh_Paper.md
+docs/CHECKPOINT_RESUME.md
+docs/Ghi_chu_de_tai_DL_phan_loai_rac_yeu_cau_giang_vien.md
+docs/Kich_ban_thuyet_trinh_va_phan_cong_nhom.md
+docs/Noi_dung_thao_luan_de_tai_phan_loai_rac.md
+docs/Noi_dung_va_Prompt_tao_Slide_Proposal.md
+docs/Ban_in_proposal_de_tai_phan_loai_rac.html
+docs/project_proposal.html
+docs/*.txt
+slides/Proposal_Deep_Learning_HUST.pptx
+slides/Proposal_Deep_Learning_HUST_v2.pptx
