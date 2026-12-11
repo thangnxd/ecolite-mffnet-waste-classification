@@ -7,6 +7,7 @@
 ## 1. Cấu trúc Repository
 
 ```text
+├── app.py                                      # Giao diện demo Streamlit cho upload/camera
 ├── docs/
 │   ├── Bao_cao_cuoi_ky_Deep_Learning.md       # Báo cáo cuối kỳ hoàn chỉnh (kiến trúc, công thức, thực nghiệm)
 │   ├── De_cuong_chi_tiet_bao_cao_proposal_DL.md
@@ -25,6 +26,7 @@
 ├── src/
 │   ├── run_ablation_and_comparison.py         # Script đối sánh 4 kiến trúc + Static INT8 trên CPU
 │   └── taidata.py                             # Script tải & kiểm tra bộ dữ liệu TrashNet (2.527 ảnh)
+├── requirements-demo.txt                      # Dependencies riêng cho ứng dụng demo
 └── HANDOFF_APP_DEMO.md                        # Hướng dẫn tích hợp model Edge vào App Demo cho thành viên nhóm
 ```
 
@@ -44,7 +46,12 @@
 
 ## 3. Hướng dẫn cho Thành viên Làm App Demo & Tái lập Thực nghiệm
 
-- **Tích hợp App Demo:** Xem chi tiết tại [`HANDOFF_APP_DEMO.md`](HANDOFF_APP_DEMO.md) (nạp trực tiếp [`models/colab_gpu/Proposed_EcoLite_MFFNet_Edge.pt`](models/colab_gpu/Proposed_EcoLite_MFFNet_Edge.pt), không cần `torchvision`).
+- **Chạy App Demo:** Cài dependencies và khởi động giao diện Streamlit:
+  ```bash
+  python -m pip install -r requirements-demo.txt
+  python -m streamlit run app.py
+  ```
+  App chạy trên CPU, hỗ trợ tải ảnh hoặc chụp ảnh bằng camera. Tiền xử lý, thứ tự lớp và model được giữ đúng theo [`HANDOFF_APP_DEMO.md`](HANDOFF_APP_DEMO.md); không cần `torchvision`. Màu thùng rác chỉ là gợi ý vì quy định có thể khác theo địa phương.
 - **Tải bộ dữ liệu TrashNet (2.527 ảnh):**
   ```bash
   pip install huggingface_hub
