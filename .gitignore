@@ -19,7 +19,7 @@ models/local_cpu/*.pth
 !models/colab_gpu/Proposed_EcoLite_MFFNet_Edge.pt
 !models/local_cpu/waste_ablation_results.json
 
-# Demo prototype & early draft scripts (teammates will build the official App Demo)
+# Old demo prototype and early draft scripts
 src/app_demo.py
 src/train_quick_baseline.py
 src/train_full_experiment.py

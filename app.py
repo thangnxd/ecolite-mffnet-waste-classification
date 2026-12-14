@@ -133,7 +133,7 @@ CSS = """
     --stripe: #56697c;       /* màu dự phòng; mỗi thẻ tự đặt màu nhóm riêng */
 }
 
-html, body, .stApp, .stApp * {
+html, body, .stApp {
     font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 .stApp { background: var(--bg); color: var(--ink); }
@@ -287,46 +287,79 @@ div[data-testid="stAlert"] * { font-size: 1.15rem !important; }
 
 .cam-hint { color: var(--muted); font-size: 1.05rem; line-height: 1.6; margin: .5rem 0 .6rem; }
 
-/* ---------- thẻ kết quả ---------- */
-.verdict {
-    position: relative; overflow: hidden;
-    background: var(--green-dark);
-    color: #ffffff;
-    border-radius: 20px;
-    padding: 1.4rem 1.6rem 1.4rem calc(1.6rem + 16px);
+/* ---------- minh hoa thung rac ---------- */
+.bin-result { padding: .7rem .4rem 1rem; text-align: center; }
+.bin-result-title {
+    color: var(--green-deep);
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: .07em;
 }
-.verdict::before, .chip::before {
-    content: ""; position: absolute; left: 0; top: 0; bottom: 0;
-    background: var(--stripe);
+.bin-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(100%, 19rem);
+    min-height: 17rem;
+    margin: .7rem auto .5rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, #e1f2e6 0, rgba(225,242,230,.58) 48%, transparent 72%);
 }
-.verdict::before { width: 16px; }
-.chip::before { width: 12px; }
-.verdict-sub { font-size: 1.1rem; font-weight: 600; color: #bfe8cc; margin-bottom: .4rem; }
-.verdict-name {
-    font-size: clamp(1.9rem, 3.4vw, 2.7rem);
-    font-weight: 800; letter-spacing: -0.025em; line-height: 1.12; color: #ffffff;
+.bin-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 16.5rem;
+    overflow: visible;
+    filter: drop-shadow(0 9px 5px rgba(11,46,31,.16));
 }
-.verdict-row {
-    display: flex; align-items: flex-end; justify-content: space-between;
-    gap: 1.2rem; margin-top: 1.3rem; flex-wrap: wrap;
+.bin-check {
+    position: absolute;
+    top: .7rem;
+    right: 1.2rem;
+    display: grid;
+    place-items: center;
+    width: 3.2rem;
+    height: 3.2rem;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    background: #16834b;
+    color: white;
+    box-shadow: 0 4px 14px rgba(11,46,31,.2);
+    font-size: 1.8rem;
+    font-weight: 800;
 }
-.verdict-conf { font-size: 3.2rem; font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: #ffffff; }
-.verdict-conf small { font-size: 1.5rem; font-weight: 700; margin-left: 3px; }
-.verdict-conf span {
-    display: block; font-size: 1rem; font-weight: 600; color: #bfe8cc;
-    letter-spacing: 0; margin-top: .25rem;
-}
-
-.bin {
-    background: #ffffff;
+.bin-result-name {
     color: var(--ink);
-    border-radius: 14px;
-    border: 3px solid rgba(255,255,255,.9);
-    padding: .7rem 1.1rem;
-    font-weight: 800; font-size: 1.2rem; line-height: 1.3;
-    max-width: 24rem;
+    font-size: clamp(1.45rem, 2.2vw, 2rem);
+    font-weight: 800;
+    line-height: 1.25;
 }
-.bin b { display: block; font-size: 1rem; font-weight: 700; color: inherit; opacity: .85; margin-bottom: .3rem; }
+.bin-result-guide {
+    color: var(--muted);
+    font-size: 1.12rem;
+    font-weight: 600;
+    margin-top: .35rem;
+}
+.bin-confidence {
+    width: min(100%, 18rem);
+    margin: 1rem auto 0;
+    color: var(--muted);
+    font-size: .98rem;
+    font-weight: 600;
+}
+.bin-confidence-track {
+    height: .65rem;
+    margin-top: .4rem;
+    overflow: hidden;
+    border-radius: 99px;
+    background: #d4e8da;
+}
+.bin-confidence-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--green);
+}
 
 .notice {
     margin-top: .4rem;
@@ -350,18 +383,33 @@ div[data-testid="stAlert"] * { font-size: 1.15rem !important; }
 .fill { height: 100%; border-radius: 99px; background: var(--fill); }
 .pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 700; }
 
-/* ---------- trạng thái trống: 6 nhóm ---------- */
-.legend { display: grid; grid-template-columns: repeat(2, 1fr); gap: .9rem; margin-top: 0; }
-.chip {
-    position: relative; overflow: hidden;
-    background: var(--panel); border: 2px solid var(--line);
-    border-radius: 14px; padding: .8rem 1rem .8rem calc(1rem + 12px);
+/* ---------- trạng thái trống: các nhóm rác bằng hình thùng ---------- */
+.legend {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    gap: .35rem;
+    margin-top: .5rem;
 }
-.chip b { display: block; font-size: 1.2rem; line-height: 1.4; color: var(--ink); margin-bottom: .5rem; }
-.binpill {
-    display: inline-block; padding: .3rem .8rem; border-radius: 10px;
-    border: 2px solid rgba(0,0,0,.25);
-    font-size: 1rem; line-height: 1.35; font-weight: 700;
+.legend-item { min-width: 0; padding: .35rem .1rem; text-align: center; }
+.legend-item .bin-svg {
+    width: min(100%, 6.3rem);
+    max-height: 6.7rem;
+    margin: 0 auto .25rem;
+}
+.legend-item b {
+    display: block;
+    color: var(--ink);
+    font-size: .92rem;
+    line-height: 1.3;
+    font-weight: 700;
+}
+.legend-item span {
+    display: block;
+    color: var(--muted);
+    font-size: .78rem;
+    line-height: 1.25;
+    margin-top: .15rem;
 }
 
 .tips { color: var(--muted); font-size: 1.1rem; line-height: 1.6; margin: 1rem 0 0; font-weight: 500; }
@@ -370,7 +418,14 @@ div[data-testid="stAlert"] * { font-size: 1.15rem !important; }
 @media (max-width: 900px) {
     .block-container { padding: 1.2rem 1rem 2.5rem; }
     .prow { grid-template-columns: 8.5rem 1fr 3.6rem; gap: .6rem; font-size: 1.05rem; }
-    .legend { grid-template-columns: 1fr; }
+    .legend { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .bin-stage { min-height: 14rem; }
+}
+@media (max-width: 520px) {
+    .legend-item b { font-size: .78rem; }
+    .legend-item span { font-size: .68rem; }
+    .bin-stage { min-height: 12rem; }
+    .bin-svg { max-height: 12rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
@@ -386,31 +441,59 @@ def render_brand():
     )
 
 
-def bin_fill(cls):
-    """Màu (hoặc gradient trắng/vàng) của thùng, dùng cho vạch đầu thẻ và thanh xác suất."""
-    return BIN_STYLE[cls][0]
+def render_bin_svg(cls, label):
+    if cls == "paper":
+        fill = (
+            '<linearGradient id="bin-fill-paper" x1="0" x2="1" y1="0" y2="0">'
+            '<stop offset="50%" stop-color="#ffffff"/>'
+            f'<stop offset="50%" stop-color="{YELLOW}"/>'
+            "</linearGradient>"
+        )
+        body_fill = "url(#bin-fill-paper)"
+    else:
+        body_fill = BIN_STYLE[cls][0]
+        fill = ""
 
-
-def bin_colors(cls):
-    bg, fg = BIN_STYLE[cls]
-    return f"background:{bg};color:{fg};"
+    return (
+        f'<svg class="bin-svg" viewBox="0 0 180 190" role="img" aria-label="{label}">'
+        f"<defs>{fill}</defs>"
+        '<ellipse cx="90" cy="177" rx="48" ry="7" fill="#17352b" opacity=".14"/>'
+        '<path d="M47 48h86l-7 111a9 9 0 0 1-9 8H63a9 9 0 0 1-9-8z" '
+        f'fill="{body_fill}" stroke="#17352b" stroke-opacity=".28" stroke-width="3"/>'
+        '<path d="M54 52h18v108H58z" fill="#ffffff" opacity=".16"/>'
+        '<path d="M39 39a5 5 0 0 1 5-5h92a5 5 0 0 1 5 5v8H39z" '
+        'fill="#eaf3ec" stroke="#17352b" stroke-width="3"/>'
+        '<path d="M69 30v-7a5 5 0 0 1 5-5h32a5 5 0 0 1 5 5v7" '
+        'fill="none" stroke="#17352b" stroke-width="6" stroke-linecap="round"/>'
+        '<path d="M72 68v70m18-70v70m18-70v70" stroke="#17352b" '
+        'stroke-opacity=".28" stroke-width="4" stroke-linecap="round"/>'
+        '<circle cx="66" cy="165" r="4" fill="#17352b" opacity=".55"/>'
+        '<circle cx="114" cy="165" r="4" fill="#17352b" opacity=".55"/>'
+        "</svg>"
+    )
 
 
 def render_verdict(result):
-    color = CLASS_COLORS[result["class_en"]]
-    bin_css = bin_colors(result["class_en"])
+    waste_class = result["class_en"]
+    confidence = result["confidence"]
+    confidence_width = min(100, max(0, confidence))
     st.markdown(
-        f'<div class="verdict" style="--stripe:{color}">'
-        '<div class="verdict-sub">Đây là</div>'
-        f'<div class="verdict-name">{result["class_vi"]}</div>'
-        '<div class="verdict-row">'
-        f'<div class="verdict-conf">{result["confidence"]:.0f}<small>%</small>'
-        '<span>độ tin cậy của mô hình</span></div>'
-        f'<div class="bin" style="{bin_css}"><b>Bỏ vào</b>{result["bin_guide"]}</div>'
-        "</div></div>",
+        '<div class="bin-result">'
+        '<div class="bin-result-title">BỎ VÀO THÙNG NÀY</div>'
+        '<div class="bin-stage">'
+        f'{render_bin_svg(waste_class, result["bin_guide"])}'
+        '<div class="bin-check" aria-label="Thùng được đề xuất">✓</div>'
+        "</div>"
+        f'<div class="bin-result-name">{result["bin_guide"]}</div>'
+        f'<div class="bin-result-guide">Phù hợp với: {result["class_vi"]}</div>'
+        '<div class="bin-confidence">'
+        f'Độ tin cậy của mô hình: {confidence:.1f}%'
+        '<div class="bin-confidence-track">'
+        f'<div class="bin-confidence-fill" style="width:{confidence_width:.1f}%"></div>'
+        "</div></div></div>",
         unsafe_allow_html=True,
     )
-    if result["confidence"] < LOW_CONFIDENCE:
+    if confidence < LOW_CONFIDENCE:
         st.markdown(
             '<div class="notice">Mô hình chưa chắc chắn với ảnh này. '
             "Hãy thử chụp lại gần hơn, đủ sáng và chỉ có một vật thể trong khung hình.</div>",
@@ -436,13 +519,15 @@ def render_probs(result):
 
 
 def render_empty_state():
-    chips = "".join(
-        f'<div class="chip" style="--stripe:{CLASS_COLORS[c]}"><b>{VN_LABELS[c]}</b>'
-        f'<span class="binpill" style="{bin_colors(c)}">{BIN_GUIDE[c]}</span></div>'
+    bins = "".join(
+        '<div class="legend-item">'
+        f'{render_bin_svg(c, BIN_GUIDE[c])}'
+        f'<b>{VN_LABELS[c]}</b><span>{BIN_GUIDE[c]}</span>'
+        "</div>"
         for c in CLASSES
     )
     st.markdown(
-        f'<div class="legend">{chips}</div>'
+        f'<div class="legend">{bins}</div>'
         '<p class="tips">Ảnh một vật thể, rõ nét và đủ sáng sẽ cho kết quả tốt nhất.</p>',
         unsafe_allow_html=True,
     )
@@ -531,7 +616,11 @@ with left:
         else:
             # Ảnh camera đã hiển thị sẵn trong widget, chỉ preview ảnh tải lên.
             if uploaded is not None:
-                st.image(image, use_container_width=True)
+                st.image(
+                    image,
+                    alt="Ảnh đầu vào được tải lên để phân loại",
+                    width="stretch",
+                )
 
 with right:
     if error:
@@ -543,7 +632,8 @@ with right:
         with st.spinner("Đang phân tích ảnh..."):
             result = predict_waste(image, model)
         render_verdict(result)
-        render_probs(result)
+        with st.expander("Xem xác suất của từng nhóm"):
+            render_probs(result)
 
 st.markdown(
     '<p class="fineprint">Kết quả chỉ mang tính tham khảo. Quy định phân loại khác nhau theo địa phương, '
