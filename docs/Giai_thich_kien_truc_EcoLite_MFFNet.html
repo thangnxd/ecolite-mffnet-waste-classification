@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Giải thích kiến trúc EcoLite-MFFNet (SVG + Hướng dẫn dễ hiểu)</title>
+<style>
+  :root {
+    --crimson: #BA1B32;
+    --crimson-dark: #8F1426;
+    --crimson-soft: #FFF5F5;
+    --ink: #0F172A;
+    --slate: #475569;
+    --border: #E2E8F0;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.6;
+  }
+  header {
+    background: linear-gradient(120deg, #8F1426, #BA1B32);
+    color: #fff;
+    padding: 28px 24px 22px;
+    border-bottom: 4px solid #F59E0B;
+  }
+  header .wrap { max-width: 1280px; margin: 0 auto; }
+  header h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: 0.2px; }
+  header p { margin: 0; opacity: 0.94; font-size: 15px; }
+  .container { max-width: 1280px; margin: 24px auto 60px; padding: 0 20px; }
+  .tldr {
+    background: #FFFBEB;
+    border: 1.5px solid #F59E0B;
+    border-left: 6px solid #D97706;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    font-size: 15px;
+  }
+  .tldr b { color: #92400E; }
+  section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  h2 {
+    margin: 0 0 14px;
+    font-size: 20px;
+    color: var(--crimson-dark);
+    padding-bottom: 8px;
+    border-bottom: 2px solid #F1F5F9;
+  }
+  .svg-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    font-size: 13.5px;
+    color: var(--slate);
+  }
+  .btn {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn:hover { background: #F1F5F9; }
+  .btn-primary { background: var(--crimson); color: #fff; border-color: var(--crimson); }
+  .btn-primary:hover { background: var(--crimson-dark); }
+  .svg-wrap {
+    overflow: auto;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    background: #FBFBFD;
+    padding: 10px;
+  }
+  .svg-wrap svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-width: 900px;
+    transform-origin: top left;
+  }
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 16px;
+  }
+  .step-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    background: #FFFFFF;
+    border-top: 4px solid var(--accent, var(--crimson));
+  }
+  .step-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .badge-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--accent, var(--crimson));
+    color: #fff; font-weight: 700; font-size: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-title { font-weight: 700; font-size: 16px; color: var(--ink); }
+  .shape-tag {
+    display: inline-block;
+    margin: 4px 0 8px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    color: #0F172A;
+  }
+  .step-card p { margin: 6px 0; font-size: 14px; color: #334155; }
+  .step-card .why {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: #F8FAFC;
+    border-left: 3px solid var(--accent, var(--crimson));
+    font-size: 13.5px;
+    color: #1E293B;
+    border-radius: 0 6px 6px 0;
+  }
+  .concept-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .concept {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    background: #FCFDFE;
+  }
+  .concept h3 { margin: 0 0 8px; font-size: 15.5px; color: var(--crimson-dark); }
+  .concept p { margin: 6px 0; font-size: 13.8px; color: #334155; }
+  .formula {
+    margin: 10px 0;
+    padding: 9px 12px;
+    background: var(--crimson-soft);
+    border: 1px dashed var(--crimson);
+    border-radius: 6px;
+    font-family: Consolas, monospace;
+    font-size: 12.5px;
+    color: #7F1D1D;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.8px;
+    margin-top: 8px;
+  }
+  th, td {
+    border: 1px solid #E2E8F0;
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--crimson);
+    color: #FFFFFF;
+    font-weight: 700;
+  }
+  tr:nth-child(even) td { background: #F8FAFC; }
+  .act-pill {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .qa {
+    border-left: 4px solid var(--crimson);
+    background: #FFF8F8;
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 12px;
+  }
+  .qa b { color: var(--crimson-dark); display: block; margin-bottom: 4px; }
+  .script-box {
+    background: #F0FDF4;
+    border: 1px solid #86EFAC;
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 14.5px;
+    color: #14532D;
+    line-height: 1.7;
+  }
+  code {
+    background: #F1F5F9;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: Consolas, monospace;
+    font-size: 12.5px;
+  }
+  @media print {
+    .svg-toolbar { display: none; }
+    body { background: #fff; }
+    section { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Kiến trúc EcoLite-MFFNet — Sơ đồ Vector SVG &amp; Giải thích dễ hiểu</h1>
+    <p>Tài liệu đọc hiểu nội bộ cho cả 3 thành viên nhóm (HUST · Học sâu &amp; Ứng dụng) — đánh số <b>① → ⑦</b> khớp từng ô trên sơ đồ.</p>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tldr">
+    <b>Hiểu nhanh trong 1 câu:</b> Cho 1 bức ảnh rác vào (<code>①</code>) → dùng bộ lọc có sẵn <b>MobileNetV2</b> rút gọn ảnh thành các "đặc trưng" (<code>②</code>) → <b>nén bớt số kênh</b> cho nhẹ (<code>③</code>) → <b>nhìn vật thể ở 3 cỡ xa–vừa–gần</b> bằng <code>DS-MFF</code> (<code>④</code>) → <b>tự tô đậm điểm quan trọng</b> như vết bóng của nhựa/thủy tinh bằng <code>Attention</code> (<code>⑤</code>) → <b>cộng giữ lại thông tin gốc</b> cho khỏi quên (<code>⑥</code>) → <b>chốt ra 6 % xác suất loại rác</b> (<code>⑦</code>).
+  </div>
+
+  <!-- SECTION 1: VECTOR SVG -->
+  <section>
+    <h2>1. Sơ đồ kiến trúc Vector SVG (phóng to vô hạn không vỡ nét)</h2>
+    <div class="svg-toolbar">
+      <span>Mẹo: Kéo thanh cuộn ngang hoặc bấm nút phóng to để xem rõ từng chữ &amp; mũi tên.</span>
+      <div>
+        <button class="btn" onclick="setZoom(1)">100%</button>
+        <button class="btn" onclick="setZoom(1.35)">135%</button>
+        <button class="btn" onclick="setZoom(1.7)">170%</button>
+        <a class="btn btn-primary" href="figures/ecolite_mffnet_architecture.svg" target="_blank">Mở file .SVG gốc</a>
+      </div>
+    </div>
+    <div class="svg-wrap" id="svgWrap">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 760" width="1600" height="760" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <!-- Draw.io subtle dotted background grid -->
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.15" fill="#CBD5E1" opacity="0.65"/>
+    </pattern>
+    <!-- Subtle engineering drop shadow -->
+    <filter id="shadow" x="-6%" y="-6%" width="114%" height="118%">
+      <feDropShadow dx="2" dy="2.5" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+    <!-- Arrow markers -->
+    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#334155"/>
+    </marker>
+    <marker id="arrowCrimson" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#BA1B32"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#B45309"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#15803D"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect x="0" y="0" width="1600" height="760" fill="#FBFBFD"/>
+  <rect x="0" y="0" width="1600" height="760" fill="url(#dotGrid)"/>
+
+  <!-- Top Header Strip -->
+  <g filter="url(#shadow)">
+    <rect x="22" y="18" width="1556" height="56" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <rect x="22" y="18" width="11" height="56" rx="4" fill="#BA1B32"/>
+  </g>
+  <text x="48" y="46" dominant-baseline="central" font-size="19" font-weight="700" fill="#0F172A">
+    SƠ ĐỒ KIẾN TRÚC TỔNG THỂ HỆ THỐNG &amp; MÔ HÌNH ECOLITE-MFFNET
+  </text>
+
+<rect x="1267.0" y="30.0" width="290.0" height="32.0" rx="16.0" fill="#F8F1F2" stroke="#BA1B32" stroke-width="1.1"/><text x="1412.0" y="46.5" text-anchor="middle" dominant-baseline="central" font-size="12.0" font-weight="700" fill="#BA1B32">PyTorch · TrashNet 6 lớp · 2,78M params</text>
+
+  <!-- STAGE 1: INPUT & PREPROCESSING -->
+  <g id="stage-1">
+    <g filter="url(#shadow)">
+      <rect x="24" y="146" width="202" height="86" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.6"/>
+    </g>
+    <text x="125" y="176" text-anchor="middle" font-size="14" font-weight="700" fill="#0F172A">Ảnh RGB đầu vào</text>
+    <text x="125" y="198" text-anchor="middle" font-size="11.5" fill="#334155">TrashNet · 6 lớp rác</text>
+    <text x="125" y="216" text-anchor="middle" font-size="11.5" font-weight="600" fill="#334155">(3 × 512 × 384)</text>
+
+    <line x1="125" y1="232" x2="125" y2="262" stroke="#475569" stroke-width="1.8" marker-end="url(#arrowSlate)"/>
+
+    <g filter="url(#shadow)">
+      <rect x="24" y="264" width="202" height="222" rx="8" fill="#F1F5F9" stroke="#475569" stroke-width="1.6"/>
+    </g>
+    <text x="125" y="292" text-anchor="middle" font-size="13.2" font-weight="700" fill="#0F172A">Tiền xử lý &amp; Tăng cường</text>
+    <line x1="40" y1="304" x2="210" y2="304" stroke="#CBD5E1" stroke-width="1.1"/>
+    <text x="38" y="326" font-size="11.2" fill="#1E293B">• Resize 224 × 224</text>
+    <text x="38" y="345" font-size="11.2" fill="#1E293B">• Normalize (ImageNet)</text>
+    <text x="48" y="362" font-size="10.2" fill="#475569">μ = [0.485, 0.456, 0.406]</text>
+    <line x1="40" y1="376" x2="210" y2="376" stroke="#94A3B8" stroke-width="1"/>
+    <text x="38" y="397" font-size="10.8" font-weight="700" fill="#0F172A">Tăng cường (chỉ lúc Train):</text>
+    <text x="38" y="416" font-size="10.8" fill="#1E293B">• Flip (p=0.5), Rot ±15°</text>
+    <text x="38" y="434" font-size="10.8" fill="#1E293B">• ColorJitter (0.2)</text>
+    <text x="38" y="452" font-size="10.8" fill="#1E293B">• RandomErasing (p=0.2)</text>
+    <text x="38" y="470" font-size="10.8" fill="#BA1B32" font-weight="600">• CutMix (p=0.3)*</text>
+  </g>
+
+<circle cx="125.0" cy="118.0" r="14" fill="#475569" stroke="#FFFFFF" stroke-width="2"/><text x="125.0" y="118.5" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="700" fill="#FFFFFF">1</text>
+  <line x1="226" y1="342" x2="290" y2="342" stroke="#334155" stroke-width="2" marker-end="url(#arrowSlate)"/>
+<rect x="219.0" y="303.0" width="78.0" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#64748B" stroke-width="0.9"/><text x="258.0" y="314.5" text-anchor="middle" dominant-baseline="central" font-size="9.8" font-weight="700" fill="#0F172A">3×224×224</text>
+
+  <!-- STAGE 2: MOBILENETV2 -->
+  <g id="stage-2">
+    <g filter="url(#shadow)">
+      <rect x="292" y="218" width="176" height="248" rx="9" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
+    </g>
+    <text x="380" y="252" text-anchor="middle" font-size="15.5" font-weight="700" fill="#1E3A8A">MobileNetV2</text>
+    <text x="380" y="274" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1D4ED8">Backbone trích đặc trưng</text>
+    <line x1="308" y1="288" x2="452" y2="288" stroke="#BFDBFE" stroke-width="1.1"/>
+    <text x="380" y="314" text-anchor="middle" font-size="11.3" fill="#1E293B">Pretrained ImageNet</text>
+    <text x="380" y="336" text-anchor="middle" font-size="11.3" fill="#1E293B">17 Inverted Residuals</text>
+    <text x="380" y="358" text-anchor="middle" font-size="11.3" fill="#1E293B">DW-Conv 3×3 + PW 1×1</text>
+    <text x="380" y="380" text-anchor="middle" font-size="11.3" fill="#1E293B">+ BatchNorm</text>
+    <text x="380" y="402" text-anchor="middle" font-size="10.6" font-style="italic" fill="#475569">(Bỏ classifier gốc)</text>
+
+<rect x="338.0" y="422.0" width="84.0" height="24.0" rx="12.0" fill="#4F46E5" stroke="none"/><text x="380.0" y="434.5" text-anchor="middle" dominant-baseline="central" font-size="11.0" font-weight="700" fill="#FFFFFF">ReLU6</text>
+    <text x="380" y="488" text-anchor="middle" font-size="10.6" font-style="italic" fill="#475569">3 ep đóng băng + 15 ep fine-tune</text>
+  </g>
+<circle cx="380.0" cy="192.0" r="14" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"/><text x="380.0" y="192.5" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="700" fill="#FFFFFF">2</text>
+  <line x1="468" y1="342" x2="536" y2="342" stroke="#334155" stroke-width="2" marker-end="url(#arrowSlate)"/>
+<rect x="461.0" y="303.0" width="82.0" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#64748B" stroke-width="0.9"/><text x="502.0" y="314.5" text-anchor="middle" dominant-baseline="central" font-size="9.8" font-weight="700" fill="#0F172A">1280×7×7</text>
+
+  <!-- STAGE 3: 1x1 COMPRESS -->
+  <g id="stage-3">
+    <g filter="url(#shadow)">
+      <rect x="538" y="260" width="130" height="164" rx="9" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.8"/>
+    </g>
+    <text x="603" y="294" text-anchor="middle" font-size="14" font-weight="700" fill="#115E59">Nén kênh</text>
+    <line x1="552" y1="308" x2="654" y2="308" stroke="#99F6E4" stroke-width="1.1"/>
+    <text x="603" y="335" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1E293B">Conv 1×1 + BN</text>
+    <text x="603" y="357" text-anchor="middle" font-size="11.5" fill="#334155">1280 → 256</text>
+
+<rect x="563.0" y="380.0" width="80.0" height="24.0" rx="12.0" fill="#4F46E5" stroke="none"/><text x="603.0" y="392.5" text-anchor="middle" dominant-baseline="central" font-size="11.0" font-weight="700" fill="#FFFFFF">ReLU6</text>
+  </g>
+<circle cx="603.0" cy="234.0" r="14" fill="#0D9488" stroke="#FFFFFF" stroke-width="2"/><text x="603.0" y="234.5" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="700" fill="#FFFFFF">3</text>
+  <line x1="668" y1="342" x2="748" y2="342" stroke="#334155" stroke-width="2"/>
+  <circle cx="704" cy="342" r="6.5" fill="#BA1B32" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="661.0" y="296.5" width="86.0" height="23.0" rx="11.5" fill="#FFF5F5" stroke="#BA1B32" stroke-width="1.0"/><text x="704.0" y="308.5" text-anchor="middle" dominant-baseline="central" font-size="10.0" font-weight="700" fill="#BA1B32">f: 256×7×7</text>
+
+  <!-- STAGE 4: DS-MFF -->
+  <g id="stage-4">
+    <rect x="738" y="130" width="326" height="418" rx="12" fill="#FFF5F5" stroke="#BA1B32" stroke-width="1.9" stroke-dasharray="7,4"/>
+    <text x="901" y="162" text-anchor="middle" font-size="10.8" font-style="italic" fill="#991B1B">3 nhánh song song cùng xử lý tensor f (256×7×7)</text>
+
+<rect x="775.0" y="115.0" width="238.0" height="30.0" rx="15.0" fill="#BA1B32" stroke="none"/><text x="894.0" y="130.5" text-anchor="middle" dominant-baseline="central" font-size="11.4" font-weight="700" fill="#FFFFFF">CẢI TIẾN 1 · DS-MFF (Đa tỷ lệ)</text>
+<circle cx="756.0" cy="130.0" r="14" fill="#BA1B32" stroke="#FFFFFF" stroke-width="2"/><text x="756.0" y="130.5" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="700" fill="#FFFFFF">4</text>
+    <line x1="750" y1="227" x2="750" y2="457" stroke="#334155" stroke-width="1.8"/>
+    <line x1="750" y1="227" x2="764" y2="227" stroke="#334155" stroke-width="1.6" marker-end="url(#arrowSlate)"/>
+    <g filter="url(#shadow)"><rect x="766" y="184" width="150" height="86" rx="7" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/></g>
+    <text x="841" y="208" text-anchor="middle" font-size="11.6" font-weight="700" fill="#7F1D1D">DW-Dilated 3×3</text>
+    <text x="841" y="228" text-anchor="middle" font-size="10.5" fill="#334155">d=1 (RF 3×3) + BN</text>
+<rect x="807.0" y="241.0" width="68.0" height="20.0" rx="10.0" fill="#4F46E5" stroke="none"/><text x="841.0" y="251.5" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="700" fill="#FFFFFF">ReLU6</text>
+    <line x1="916" y1="227" x2="932" y2="227" stroke="#334155" stroke-width="1.6"/>
+    <line x1="750" y1="342" x2="764" y2="342" stroke="#334155" stroke-width="1.6" marker-end="url(#arrowSlate)"/>
+    <g filter="url(#shadow)"><rect x="766" y="299" width="150" height="86" rx="7" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/></g>
+    <text x="841" y="323" text-anchor="middle" font-size="11.6" font-weight="700" fill="#7F1D1D">DW-Dilated 3×3</text>
+    <text x="841" y="343" text-anchor="middle" font-size="10.5" fill="#334155">d=2 (RF 5×5) + BN</text>
+<rect x="807.0" y="356.0" width="68.0" height="20.0" rx="10.0" fill="#4F46E5" stroke="none"/><text x="841.0" y="366.5" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="700" fill="#FFFFFF">ReLU6</text>
+    <line x1="916" y1="342" x2="932" y2="342" stroke="#334155" stroke-width="1.6"/>
+    <line x1="750" y1="457" x2="764" y2="457" stroke="#334155" stroke-width="1.6" marker-end="url(#arrowSlate)"/>
+    <g filter="url(#shadow)"><rect x="766" y="414" width="150" height="86" rx="7" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/></g>
+    <text x="841" y="438" text-anchor="middle" font-size="11.6" font-weight="700" fill="#7F1D1D">DW-Dilated 3×3</text>
+    <text x="841" y="458" text-anchor="middle" font-size="10.5" fill="#334155">d=3 (RF 7×7) + BN</text>
+<rect x="807.0" y="471.0" width="68.0" height="20.0" rx="10.0" fill="#4F46E5" stroke="none"/><text x="841.0" y="481.5" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="700" fill="#FFFFFF">ReLU6</text>
+    <line x1="916" y1="457" x2="932" y2="457" stroke="#334155" stroke-width="1.6"/>
+    <line x1="932" y1="227" x2="932" y2="457" stroke="#334155" stroke-width="1.8"/>
+    <line x1="932" y1="266" x2="945" y2="266" stroke="#334155" stroke-width="1.6" marker-end="url(#arrowSlate)"/>
+
+    <g filter="url(#shadow)">
+      <rect x="947" y="224" width="104" height="84" rx="7" fill="#FFFFFF" stroke="#BA1B32" stroke-width="1.6"/>
+    </g>
+    <text x="999" y="258" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7F1D1D">Concat</text>
+    <text x="999" y="282" text-anchor="middle" font-size="10.8" fill="#334155">768 × 7 × 7</text>
+
+    <line x1="999" y1="308" x2="999" y2="342" stroke="#334155" stroke-width="1.7" marker-end="url(#arrowSlate)"/>
+
+    <g filter="url(#shadow)">
+      <rect x="947" y="344" width="104" height="110" rx="7" fill="#FFFFFF" stroke="#BA1B32" stroke-width="1.6"/>
+    </g>
+    <text x="999" y="370" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7F1D1D">PW Conv 1×1</text>
+    <text x="999" y="390" text-anchor="middle" font-size="10.6" fill="#334155">+ BN</text>
+    <text x="999" y="408" text-anchor="middle" font-size="10.6" fill="#334155">768 → 256</text>
+
+<rect x="965.0" y="424.0" width="68.0" height="20.0" rx="10.0" fill="#4F46E5" stroke="none"/><text x="999.0" y="434.5" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="700" fill="#FFFFFF">ReLU6</text>
+<rect x="754.0" y="510.5" width="294.0" height="25.0" rx="12.5" fill="#FEE2E2" stroke="#DC2626" stroke-width="0.9"/><text x="901.0" y="523.5" text-anchor="middle" dominant-baseline="central" font-size="10.1" font-weight="700" fill="#991B1B">groups=256 · Giảm 8,6× (1,77M → 0,20M)</text>
+  </g>
+  <polyline points="1051,399 1085,399 1085,266 1118,266" fill="none" stroke="#334155" stroke-width="1.9" marker-end="url(#arrowSlate)"/>
+  <line x1="1085" y1="108" x2="1085" y2="262" stroke="#94A3B8" stroke-width="1.1" stroke-dasharray="3,3"/>
+<rect x="1042.0" y="84.5" width="86.0" height="23.0" rx="11.5" fill="#FFFFFF" stroke="#64748B" stroke-width="0.95"/><text x="1085.0" y="96.5" text-anchor="middle" dominant-baseline="central" font-size="9.9" font-weight="700" fill="#0F172A">m: 256×7×7</text>
+
+  <!-- STAGE 5: DUAL-POOL & SPATIAL ATTENTION -->
+  <g id="stage-5">
+    <rect x="1106" y="130" width="198" height="418" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="1.9" stroke-dasharray="7,4"/>
+    <text x="1205" y="166" text-anchor="middle" font-size="11.2" font-weight="700" fill="#92400E">Dual-Pool + Spatial</text>
+
+<rect x="1138.0" y="115.0" width="152.0" height="30.0" rx="15.0" fill="#D97706" stroke="none"/><text x="1214.0" y="130.5" text-anchor="middle" dominant-baseline="central" font-size="10.8" font-weight="700" fill="#FFFFFF">CẢI TIẾN 2 · ATTN</text>
+<circle cx="1126.0" cy="130.0" r="14" fill="#D97706" stroke="#FFFFFF" stroke-width="2"/><text x="1126.0" y="130.5" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="700" fill="#FFFFFF">5</text>
+
+    <g filter="url(#shadow)">
+      <rect x="1120" y="190" width="170" height="148" rx="7" fill="#FFFFFF" stroke="#D97706" stroke-width="1.6"/>
+    </g>
+    <text x="1205" y="216" text-anchor="middle" font-size="12.2" font-weight="700" fill="#92400E">Channel Attention</text>
+    <text x="1205" y="239" text-anchor="middle" font-size="10.8" fill="#334155">AvgPool + MaxPool</text>
+    <text x="1205" y="259" text-anchor="middle" font-size="10.2" fill="#334155">Shared MLP: 256→32→256</text>
+
+<rect x="1140.0" y="278.0" width="56.0" height="20.0" rx="10.0" fill="#7C3AED" stroke="none"/><text x="1168.0" y="288.5" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="700" fill="#FFFFFF">ReLU</text>
+<rect x="1205.0" y="278.0" width="70.0" height="20.0" rx="10.0" fill="#B45309" stroke="none"/><text x="1240.0" y="288.5" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="700" fill="#FFFFFF">Sigmoid</text>
+    <text x="1205" y="320" text-anchor="middle" font-size="10.6" font-weight="700" fill="#78350F">Trọng số kênh ⊗ m</text>
+    <line x1="1205" y1="338" x2="1205" y2="374" stroke="#B45309" stroke-width="1.8" marker-end="url(#arrowAmber)"/>
+    <text x="1220" y="358" font-size="11" font-weight="700" fill="#92400E">m&apos;</text>
+
+    <g filter="url(#shadow)">
+      <rect x="1120" y="376" width="170" height="138" rx="7" fill="#FFFFFF" stroke="#D97706" stroke-width="1.6"/>
+    </g>
+    <text x="1205" y="402" text-anchor="middle" font-size="12.2" font-weight="700" fill="#92400E">Spatial Attention</text>
+    <text x="1205" y="425" text-anchor="middle" font-size="10.8" fill="#334155">[Mean, Max] (2×7×7)</text>
+    <text x="1205" y="445" text-anchor="middle" font-size="10.6" fill="#334155">Conv 7×7 (padding=3)</text>
+
+<rect x="1168.0" y="463.5" width="74.0" height="21.0" rx="10.5" fill="#B45309" stroke="none"/><text x="1205.0" y="474.5" text-anchor="middle" dominant-baseline="central" font-size="9.7" font-weight="700" fill="#FFFFFF">Sigmoid</text>
+    <text x="1205" y="501" text-anchor="middle" font-size="10.6" font-weight="700" fill="#78350F">Bản đồ vị trí ⊗ m&apos;</text>
+    <text x="1205" y="534" text-anchor="middle" font-size="10.2" font-style="italic" fill="#92400E">Attn(m): 256×7×7</text>
+  </g>
+
+  <!-- STAGE 6: RESIDUAL SKIP CONNECTION -->
+  <g id="stage-6">
+    <polyline points="704,349 704,606 1354,606 1354,368" fill="none" stroke="#BA1B32" stroke-width="2.4" stroke-dasharray="8,5" marker-end="url(#arrowCrimson)"/>
+
+<rect x="850.0" y="590.0" width="358.0" height="32.0" rx="16.0" fill="#FFFFFF" stroke="#BA1B32" stroke-width="1.3"/><text x="1029.0" y="606.5" text-anchor="middle" dominant-baseline="central" font-size="11.6" font-weight="700" fill="#BA1B32">Residual Skip Connection:   out = f + Attn(m)</text>
+<circle cx="838.0" cy="606.0" r="14" fill="#BA1B32" stroke="#FFFFFF" stroke-width="2"/><text x="838.0" y="606.5" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="700" fill="#FFFFFF">6</text>
+
+    <polyline points="1290,445 1318,445 1318,342 1328,342" fill="none" stroke="#334155" stroke-width="1.9" marker-end="url(#arrowSlate)"/>
+    <circle cx="1354" cy="342" r="24" fill="#FFF5F5" stroke="#BA1B32" stroke-width="2.4"/>
+    <text x="1354" y="341" text-anchor="middle" dominant-baseline="central" font-size="27" font-weight="700" fill="#BA1B32">+</text>
+    <text x="1354" y="294" text-anchor="middle" font-size="10.5" font-weight="700" fill="#BA1B32">out</text>
+    <text x="1354" y="309" text-anchor="middle" font-size="10.2" font-weight="600" fill="#BA1B32">256×7×7</text>
+  </g>
+
+
+  <!-- STAGE 7: CLASSIFIER HEAD -->
+  <g id="stage-7">
+    <rect x="1400" y="130" width="176" height="418" rx="12" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.8"/>
+
+<rect x="1423.0" y="115.0" width="146.0" height="30.0" rx="15.0" fill="#16A34A" stroke="none"/><text x="1496.0" y="130.5" text-anchor="middle" dominant-baseline="central" font-size="10.6" font-weight="700" fill="#FFFFFF">PHÂN LOẠI (HEAD)</text>
+<circle cx="1418.0" cy="130.0" r="14" fill="#16A34A" stroke="#FFFFFF" stroke-width="2"/><text x="1418.0" y="130.5" text-anchor="middle" dominant-baseline="central" font-size="12.5" font-weight="700" fill="#FFFFFF">7</text>
+
+    <polyline points="1378,342 1390,342 1390,210 1412,210" fill="none" stroke="#334155" stroke-width="1.9" marker-end="url(#arrowSlate)"/>
+
+    <g filter="url(#shadow)">
+      <rect x="1414" y="176" width="148" height="68" rx="7" fill="#FFFFFF" stroke="#16A34A" stroke-width="1.5"/>
+    </g>
+    <text x="1488" y="203" text-anchor="middle" font-size="12.2" font-weight="700" fill="#14532D">GAP (1×1)</text>
+    <text x="1488" y="226" text-anchor="middle" font-size="11.0" fill="#334155">Vector: 256</text>
+
+    <line x1="1488" y1="244" x2="1488" y2="270" stroke="#15803D" stroke-width="1.7" marker-end="url(#arrowGreen)"/>
+
+    <g filter="url(#shadow)">
+      <rect x="1414" y="272" width="148" height="62" rx="7" fill="#FFFFFF" stroke="#16A34A" stroke-width="1.5"/>
+    </g>
+    <text x="1488" y="297" text-anchor="middle" font-size="11.8" font-weight="700" fill="#14532D">Dropout (p=0.3)</text>
+    <text x="1488" y="319" text-anchor="middle" font-size="10.4" fill="#475569">Chống overfitting</text>
+
+    <line x1="1488" y1="334" x2="1488" y2="360" stroke="#15803D" stroke-width="1.7" marker-end="url(#arrowGreen)"/>
+
+    <g filter="url(#shadow)">
+      <rect x="1414" y="362" width="148" height="62" rx="7" fill="#FFFFFF" stroke="#16A34A" stroke-width="1.5"/>
+    </g>
+    <text x="1488" y="387" text-anchor="middle" font-size="11.8" font-weight="700" fill="#14532D">Linear (256 → 6)</text>
+    <text x="1488" y="409" text-anchor="middle" font-size="10.4" fill="#334155">6 logits lớp rác</text>
+
+    <line x1="1488" y1="424" x2="1488" y2="448" stroke="#15803D" stroke-width="1.7" marker-end="url(#arrowGreen)"/>
+
+    <g filter="url(#shadow)">
+      <rect x="1414" y="450" width="148" height="82" rx="7" fill="#DCFCE7" stroke="#15803D" stroke-width="1.7"/>
+    </g>
+
+<rect x="1448.0" y="463.0" width="80.0" height="22.0" rx="11.0" fill="#15803D" stroke="none"/><text x="1488.0" y="474.5" text-anchor="middle" dominant-baseline="central" font-size="10.2" font-weight="700" fill="#FFFFFF">Softmax</text>
+    <text x="1488" y="502" text-anchor="middle" font-size="11.0" font-weight="700" fill="#14532D">6 lớp + Độ tin cậy %</text>
+    <text x="1488" y="520" text-anchor="middle" font-size="9.5" fill="#166534">App: &lt;60% cảnh báo</text>
+  </g>
+
+
+  <!-- FOOTER LEGEND -->
+  <g filter="url(#shadow)">
+    <rect x="22" y="664" width="1556" height="72" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  </g>
+  <text x="48" y="700" dominant-baseline="central" font-size="12.5" font-weight="700" fill="#0F172A">Hàm kích hoạt:</text>
+
+<rect x="157.0" y="687.0" width="74.0" height="26.0" rx="13.0" fill="#4F46E5" stroke="none"/><text x="194.0" y="700.5" text-anchor="middle" dominant-baseline="central" font-size="10.6" font-weight="700" fill="#FFFFFF">ReLU6</text>
+<rect x="246.0" y="687.0" width="64.0" height="26.0" rx="13.0" fill="#7C3AED" stroke="none"/><text x="278.0" y="700.5" text-anchor="middle" dominant-baseline="central" font-size="10.6" font-weight="700" fill="#FFFFFF">ReLU</text>
+<rect x="323.0" y="687.0" width="78.0" height="26.0" rx="13.0" fill="#B45309" stroke="none"/><text x="362.0" y="700.5" text-anchor="middle" dominant-baseline="central" font-size="10.6" font-weight="700" fill="#FFFFFF">Sigmoid</text>
+<rect x="412.0" y="687.0" width="80.0" height="26.0" rx="13.0" fill="#15803D" stroke="none"/><text x="452.0" y="700.5" text-anchor="middle" dominant-baseline="central" font-size="10.6" font-weight="700" fill="#FFFFFF">Softmax</text>
+
+  <line x1="522" y1="700" x2="584" y2="700" stroke="#BA1B32" stroke-width="2.3" stroke-dasharray="7,4" marker-end="url(#arrowCrimson)"/>
+  <text x="596" y="700" dominant-baseline="central" font-size="11.8" fill="#334155">Residual Skip</text>
+  <text x="720" y="700" dominant-baseline="central" font-size="11.0" font-style="italic" fill="#64748B">*Chỉ áp dụng lúc Train EcoLite-MFFNet</text>
+
+<rect x="993.0" y="682.0" width="566.0" height="36.0" rx="18.0" fill="#F8F1F2" stroke="#BA1B32" stroke-width="1.1"/><text x="1276.0" y="700.5" text-anchor="middle" dominant-baseline="central" font-size="11.4" font-weight="700" fill="#BA1B32">EcoLite-MFFNet:  2,78M params  |  10,85 MB (.pth) / 11,23 MB (.pt)  |  ~26,1 ms/ảnh CPU</text>
+</svg>
+    </div>
+  </section>
+
+  <!-- SECTION 2: WALKTHROUGH 1 -> 7 -->
+  <section>
+    <h2>2. Theo chân 1 ảnh chai nhựa đi qua từng bước (① → ⑦)</h2>
+    <div class="steps-grid">
+      <div class="step-card" style="--accent:#475569">
+        <div class="step-head"><span class="badge-num">1</span><span class="step-title">Đầu vào &amp; Tiền xử lý</span></div>
+        <div class="shape-tag">3×512×384  →  3×224×224</div>
+        <p>Ảnh chụp gốc (3 lớp màu Đỏ–Lục–Lam) được thu nhỏ đồng đều về <b>224×224</b> điểm ảnh và chuẩn hóa theo chuẩn ImageNet (<code>mean/std</code>) để khớp với bộ não pretrained ở bước ②.</p>
+        <p>Lúc <b>huấn luyện (Train)</b>, nhóm làm "đa dạng" ảnh thêm bằng: lật ngang, xoay ±15°, chỉnh sáng, che 1 ô nhỏ (<code>RandomErasing</code>) và cắt-ghép 2 ảnh (<code>CutMix p=0.3</code>). Lúc dự đoán thật thì không làm bước tăng cường này.</p>
+        <div class="why"><b>Tại sao cần?</b> Tập TrashNet chỉ có 2.527 ảnh. Tăng cường giúp mạng không học vẹt đúng bức ảnh cũ mà phải học hình dáng/chất liệu thật.</div>
+      </div>
+
+      <div class="step-card" style="--accent:#2563EB">
+        <div class="step-head"><span class="badge-num">2</span><span class="step-title">Backbone MobileNetV2 (Pretrained)</span></div>
+        <div class="shape-tag">3×224×224  →  1280×7×7</div>
+        <p>Đây là mạng nơ-ron gọn nhẹ có sẵn trong PyTorch, đã học nhận diện cạnh, góc, bề mặt, hình khối từ hàng triệu ảnh <b>ImageNet</b>. Gồm 17 khối <code>Inverted Residual</code> và bỏ phần phân loại 1.000 lớp gốc đi.</p>
+        <p>Từ 1 ảnh to 224×224, nó nén thành lưới nhỏ <b>7×7</b> nhưng chứa tận <b>1.280 bản đồ đặc trưng</b> (mỗi bản đồ trả lời 1 câu hỏi kiểu "chỗ này có cạnh cong không?", "có phản sáng không?").</p>
+        <div class="why"><b>Tại sao cần?</b> Dạy mạng từ đầu trên 1.768 ảnh train chỉ đạt ~66%, còn dùng lại "mắt nhìn" có sẵn từ ImageNet nhảy vọt lên >92%.</div>
+      </div>
+
+      <div class="step-card" style="--accent:#0D9488">
+        <div class="step-head"><span class="badge-num">3</span><span class="step-title">Nén kênh (Conv 1×1 + BN + ReLU6)</span></div>
+        <div class="shape-tag">1280×7×7  →  f: 256×7×7</div>
+        <p>1.280 kênh quá dày để đưa thẳng vào khối đa tỷ lệ phía sau. Một lớp tích chập <b>1×1</b> gom và nén 1.280 kênh xuống còn <b>256 kênh</b> cô đọng nhất (giảm 5 lần số kênh), đặt tên là <code>f</code>.</p>
+        <p>Tại nút chấm đỏ ngay sau bước ③, tensor <code>f</code> được <b>tách làm 2 bản sao</b>: một bản đi thẳng vào <code>DS-MFF</code> (④), một bản đi đường tắt bên dưới (⑥).</p>
+        <div class="why"><b>Tại sao cần?</b> Nếu không nén trước mà để 1.280 kênh chạy qua 3 nhánh đa tỷ lệ thì số tham số sẽ phình khổng lồ và rất dễ overfitting.</div>
+      </div>
+
+      <div class="step-card" style="--accent:#BA1B32">
+        <div class="step-head"><span class="badge-num">4</span><span class="step-title">Cải tiến 1 · DS-MFF (Đa tỷ lệ gọn nhẹ)</span></div>
+        <div class="shape-tag">f: 256×7×7 → 768×7×7 → m: 256×7×7</div>
+        <p>Thay vì chỉ nhìn 1 cỡ, mạng chia <code>f</code> qua <b>3 nhánh tích chập giãn nở (Dilated) song song</b> trên lưới 7×7: <code>d=1</code> (nhìn hẹp 3×3: vân bề mặt), <code>d=2</code> (nhìn vừa 5×5: đường cong/nắp chai), <code>d=3</code> (nhìn rộng 7×7: cả vật thể).</p>
+        <p>Điểm cải tiến là dùng <b>Depthwise (groups=256)</b>: mỗi kênh tự quét riêng, sau đó <b>Concat</b> ghép lại thành 768 kênh rồi dùng <b>Pointwise 1×1</b> trộn và ép về lại 256 kênh (<code>m</code>).</p>
+        <div class="why"><b>Bỏ đi thì sao?</b> Giống bản SOTA 2026 dùng Conv thường, riêng khối này tốn <b>1.771.008</b> tham số. Dùng DS-MFF giảm còn <b>205.568</b> tham số (~<b>8,6×</b> nhẹ hơn).</div>
+      </div>
+
+      <div class="step-card" style="--accent:#D97706">
+        <div class="step-head"><span class="badge-num">5</span><span class="step-title">Cải tiến 2 · Attention kép (Channel + Spatial)</span></div>
+        <div class="shape-tag">m: 256×7×7  →  Attn(m): 256×7×7</div>
+        <p><b>Channel Attention ("Kênh nào quan trọng?"):</b> Lấy cả giá trị trung bình (<code>AvgPool</code>) và cực đại (<code>MaxPool</code>) của từng kênh → chạy qua mạng nhỏ <code>MLP 256→32→256</code> → hàm <code>Sigmoid</code> ra trọng số từ 0 đến 1 để nhân với <code>m</code>.</p>
+        <p><b>Spatial Attention ("Vật thể nằm ở đâu?"):</b> Gộp <code>Mean</code> và <code>Max</code> theo kênh tạo ảnh 2×7×7 → quét <code>Conv 7×7</code> → <code>Sigmoid</code> tạo mặt nạ sáng vùng có rác, làm mờ nền trống.</p>
+        <div class="why"><b>Tại sao cần?</b> Bài báo 2026 (SE) chỉ dùng <code>AvgPool</code>. Nhựa và thủy tinh dễ nhầm nhưng có <i>vệt phản sáng cục bộ</i> khác nhau — <code>MaxPool</code> bắt tín hiệu đỉnh đó tốt hơn.</div>
+      </div>
+
+      <div class="step-card" style="--accent:#BA1B32">
+        <div class="step-head"><span class="badge-num">6</span><span class="step-title">Kết nối Residual Skip (Đường tắt cộng gộp)</span></div>
+        <div class="shape-tag">out = f + Attn(m)   (256×7×7)</div>
+        <p>Đường nét đứt màu đỏ ở dưới cùng mang nguyên đặc trưng gốc <code>f</code> từ bước ③ đi vòng qua ④ và ⑤ rồi <b>cộng từng phần tử</b> với <code>Attn(m)</code> tại nút tròn <b>+</b>.</p>
+        <p>Nói đơn giản: mạng chỉ cần học phần <i>"chỉnh sửa bổ sung"</i> lên trên đặc trưng tốt sẵn có của MobileNetV2, thay vì phải học lại từ đầu.</p>
+        <div class="why"><b>Tại sao cần?</b> Chống mất thông tin gốc (tránh làm xấu đi đặc trưng pretrained nếu Attention chọn sai lúc đầu train) và giúp gradient lan truyền ổn định.</div>
+      </div>
+
+      <div class="step-card" style="--accent:#16A34A; grid-column: 1 / -1;">
+        <div class="step-head"><span class="badge-num">7</span><span class="step-title">Classifier Head &amp; Đầu ra ứng dụng</span></div>
+        <div class="shape-tag">256×7×7  →  GAP (256)  →  Dropout (0.3)  →  Linear (256→6)  →  Softmax (6%)</div>
+        <p><b>GAP (Global Average Pooling):</b> Lấy trung bình mỗi bản đồ 7×7 thành 1 con số → cả tensor nén gọn thành vector <b>256 số</b>. Sau đó <b>Dropout(0.3)</b> tắt ngẫu nhiên 30% nơ-ron lúc train để tránh phụ thuộc 1 vài đặc trưng. Lớp <b>Linear(256→6)</b> tính ra 6 điểm số thô (logits), và hàm <b>Softmax</b> đổi thành 6 phần trăm xác suất cộng lại bằng 100%.</p>
+        <div class="why"><b>Trên ứng dụng Demo:</b> Nếu xác suất cao nhất <b>&lt; 60%</b>, app tự cảnh báo người dùng rằng ảnh khó / thiếu sáng để không gợi ý nhầm thùng rác.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: 4 CONCEPTS MADE SIMPLE -->
+  <section>
+    <h2>3. Giải mã 4 kỹ thuật chính bằng ngôn ngữ đời thường</h2>
+    <div class="concept-grid">
+      <div class="concept">
+        <h3>A. Depthwise Dilated (DS-MFF) nhẹ hơn thế nào?</h3>
+        <p>Hãy hình dung bạn có 256 tờ giấy trong suốt (256 kênh). <b>Conv thường</b> bắt mỗi bộ lọc phải đọc chồng cả 256 tờ cùng lúc. <b>Depthwise</b> cho mỗi tờ 1 bộ lọc riêng rất nhỏ (3×3), xong rồi mới dùng <b>Pointwise 1×1</b> trộn lại.</p>
+        <div class="formula">
+          Paper 2026 (Conv thường):<br/>
+          3 × (256 × 256 × 9) + 1.536 = <b>1.771.008</b><br/><br/>
+          EcoLite (DW + PW):<br/>
+          3 × (256 × 9) + (768 × 256) + 2.048 = <b>205.568</b>
+        </div>
+        <p>→ Riêng khối đa tỷ lệ giảm <b>~8,6 lần</b> số tham số!</p>
+      </div>
+      <div class="concept">
+        <h3>B. Dilated (d=1, 2, 3) là gì?</h3>
+        <p>Vẫn dùng lưới lọc nhỏ <code>3×3</code> (chỉ 9 ô trọng số) nhưng <b>giãn khoảng cách</b> giữa các ô để mắt nhìn rộng hơn mà không tăng số tham số:</p>
+        <p>• <b>d=1:</b> 9 ô sát nhau → vùng nhìn <b>3×3</b> (bề mặt, nhăn giấy).<br/>
+           • <b>d=2:</b> bỏ cách 1 ô → vùng nhìn <b>5×5</b> (cổ chai, viền lon).<br/>
+           • <b>d=3:</b> bỏ cách 2 ô → vùng nhìn <b>7×7</b> (trọn toàn cảnh khung 7×7).</p>
+      </div>
+      <div class="concept">
+        <h3>C. Dual-Pool Channel &amp; Spatial Attention</h3>
+        <p><code>SE Attention</code> của bài 2026 chỉ hỏi <i>"trung bình kênh này mạnh không?"</i> (<code>AvgPool</code>). Nếu chai nhựa trong suốt trên nền trắng, trung bình toàn ảnh khá mờ nhạt.</p>
+        <p>Nhóm thêm <code>MaxPool</code> (giữ lại điểm sáng gắt / cạnh phản quang nổi bật nhất) + <code>Spatial Attention</code> (khoanh vùng chỗ có rác trên khung 7×7).</p>
+      </div>
+      <div class="concept">
+        <h3>D. Tại sao gắn thêm khối mà vẫn chạy nhanh ~26 ms?</h3>
+        <p>Cả khối nén kênh + DS-MFF + Attention chỉ hoạt động ở tầng cuối cùng khi ảnh đã thu siêu nhỏ còn <b>7×7 = 49 điểm ảnh</b> (nhỏ hơn 224×224 hơn <b>1.000 lần</b>!).</p>
+        <p>Nên dù thêm ~0,55M tham số so với MobileNetV2 gốc, lượng phép tính tăng thêm không đáng kể (tốc độ CPU thực đo gần như ngang nhau: ~26–29 ms/ảnh).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: ACTIVATIONS -->
+  <section>
+    <h2>4. Bảng 4 hàm kích hoạt (Activation Functions) trong sơ đồ</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:140px">Hàm kích hoạt</th>
+          <th style="width:200px">Công thức / Dải đầu ra</th>
+          <th style="width:240px">Xuất hiện ở đâu?</th>
+          <th>Tại sao chọn hàm này?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="act-pill" style="background:#4F46E5">ReLU6</span></td>
+          <td><code>min(max(0, x), 6)</code><br/>Đầu ra: <b>[0, 6]</b></td>
+          <td>MobileNetV2 (②), Nén kênh (③), DS-MFF (④)</td>
+          <td>Chặn trần ở 6 để số không bị quá lớn, cực ổn định khi chạy trên thiết bị di động / lượng tử hóa INT8.</td>
+        </tr>
+        <tr>
+          <td><span class="act-pill" style="background:#7C3AED">ReLU</span></td>
+          <td><code>max(0, x)</code><br/>Đầu ra: <b>[0, +∞)</b></td>
+          <td>Bên trong Shared MLP của Channel Attention (⑤)</td>
+          <td>Đơn giản, tính cực nhanh cho mạng nhỏ 256→32→256 học quan hệ giữa các kênh.</td>
+        </tr>
+        <tr>
+          <td><span class="act-pill" style="background:#B45309">Sigmoid</span></td>
+          <td><code>1 / (1 + e⁻ˣ)</code><br/>Đầu ra: <b>(0, 1)</b></td>
+          <td>Cuối Channel Attention &amp; Spatial Attention (⑤)</td>
+          <td>Ép mọi giá trị về 0 → 1 để làm "công tắc mờ" (0 = bỏ qua, 1 = giữ nguyên &amp; nhấn mạnh).</td>
+        </tr>
+        <tr>
+          <td><span class="act-pill" style="background:#15803D">Softmax</span></td>
+          <td><code>e^(zᵢ) / Σ e^(zⱼ)</code><br/>Tổng 6 lớp = <b>100%</b></td>
+          <td>Đầu ra cuối cùng ở bước suy luận (⑦)</td>
+          <td>Đổi 6 điểm số thô thành xác suất % dễ đọc cho người dùng &amp; làm ngưỡng cảnh báo &lt;60%.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SECTION 5: COMPARISON WITH PAPER 2026 -->
+  <section>
+    <h2>5. So sánh nhanh: MFF-MobileNetV2 (2026) vs EcoLite-MFFNet (nhóm)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Tiêu chí</th>
+          <th>MFF-MobileNetV2 (Dai, 2026)</th>
+          <th>EcoLite-MFFNet (Nhóm đề xuất)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><b>Nén kênh trước MFF</b></td><td>Không nén gọn chặt (phình tham số)</td><td>Conv 1×1 nén <b>1280 → 256</b></td></tr>
+        <tr><td><b>Cấu trúc 3 nhánh đa tỷ lệ</b></td><td>Conv giãn nở chuẩn (<b>1.771.008</b> params)</td><td>Depthwise giãn nở + PW 1×1 (<b>205.568</b> params, <b>−8,6×</b>)</td></tr>
+        <tr><td><b>Cơ chế Attention</b></td><td>SE Attention (chỉ <code>AvgPool</code>)</td><td><b>Dual-Pool</b> (<code>Avg+Max</code>) + <b>Spatial Conv 7×7</b></td></tr>
+        <tr><td><b>Residual Skip</b></td><td>Không có</td><td>Có (<code>out = f + Attn(m)</code>)</td></tr>
+        <tr><td><b>Tổng tham số / Test Acc (224×224)</b></td><td>4,40M params (17,05 MB) · <b>90,79%</b> · Macro-F1 0,9103</td><td><b>2,78M</b> params (10,85 MB) · <b>92,89%</b> · Macro-F1 <b>0,9288</b></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SECTION 6: 60s SCRIPT & Q&A -->
+  <section>
+    <h2>6. Kịch bản nói trong 60 giây &amp; 3 câu thầy dễ hỏi nhất</h2>
+    <div class="script-box">
+      “Thưa thầy, đây là sơ đồ kiến trúc đầy đủ của <b>EcoLite-MFFNet</b> gồm 7 bước. Ảnh rác đầu vào được resize về <code>224×224</code> và chuẩn hóa theo ImageNet (bước 1), rồi đi qua backbone <b>MobileNetV2</b> pretrained để rút gọn thành bản đồ đặc trưng <code>1280×7×7</code> (bước 2). Sau đó nhóm dùng <code>Conv 1×1</code> nén xuống còn <code>256</code> kênh để giảm tải (bước 3). Cải tiến thứ nhất là <b>DS-MFF</b> (bước 4): thay 3 nhánh tích chập giãn nở chuẩn của bài báo 2026 bằng <i>depthwise dilated</i> (<code>d=1,2,3</code>) giúp giảm hơn 8,6 lần số tham số riêng khối này. Cải tiến thứ hai là <b>Attention kép</b> (bước 5) gồm cả <i>AvgPool+MaxPool</i> cho kênh và <i>Spatial 7×7</i> cho vị trí, nhằm bắt rõ hơn vết phản sáng và hình dạng vật thể. Cuối cùng nhóm cộng <b>Residual Skip</b> giữ lại đặc trưng gốc (bước 6) trước khi qua <code>GAP → Dropout → Linear → Softmax</code> để ra xác suất 6 lớp rác (bước 7).”
+    </div>
+
+    <div style="margin-top:16px">
+      <div class="qa">
+        <b>Hỏi 1: Tại sao không dùng luôn MobileNetV2 gốc cho nhẹ hơn (8,75 MB vs 10,85 MB)?</b>
+        Trả lời: Nhóm hoàn toàn thừa nhận MobileNetV2 gốc là lựa chọn rất gọn cho dữ liệu nền trắng sạch như TrashNet. Tuy nhiên, bài báo SOTA 2026 (MFF-MobileNetV2) khi tái hiện trên TrashNet lại bị phình lên 4,40M và tụt còn 90,79% (thua cả MobileNetV2 gốc 92,37%). EcoLite ra đời để giải quyết đúng lỗi đó: cắt 36,8% tham số so với bài 2026, kéo Accuracy lên 92,89% (+2,10% so với 2026, +0,52% so với MobileNetV2 gốc), nâng Trash Recall lên 95% và giữ tốc độ CPU tương đương (~26–29 ms/ảnh).
+      </div>
+      <div class="qa">
+        <b>Hỏi 2: Đóng băng (freeze) backbone ở 3 epoch đầu để làm gì?</b>
+        Trả lời: Lúc mới bắt đầu, các khối mới gắn thêm (Nén kênh, DS-MFF, Attention, Head) có trọng số ngẫu nhiên. Nếu mở khóa cả MobileNetV2 ngay, sai số lớn ở đầu ra sẽ làm hỏng các đặc trưng ImageNet tốt sẵn có. Đóng băng 3 epoch đầu giúp "khởi động" phần đầu cho ổn định, rồi mới mở khóa toàn mạng fine-tune ở learning rate nhỏ (<code>3e-4</code>) trong 15 epoch tiếp theo.
+      </div>
+      <div class="qa">
+        <b>Hỏi 3: Trong mô hình của nhóm, chỗ nào quyết định "tốc độ CPU"?</b>
+        Trả lời: Chủ yếu nằm ở 17 block đầu của <code>MobileNetV2</code> vì chúng phải xử lý ảnh độ phân giải lớn (112×112, 56×56, 28×28). Phần DS-MFF và Attention nhóm gắn ở cuối chỉ chạy trên lưới nhỏ 7×7 nên cộng thêm rất ít phép tính.
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  function setZoom(scale) {
+    const svg = document.querySelector('#svgWrap svg');
+    if (scale === 1) {
+      svg.style.width = '100%';
+    } else {
+      svg.style.width = Math.round(scale * 100) + '%';
+    }
+  }
+</script>
+</body>
+</html>

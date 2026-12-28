@@ -21,8 +21,13 @@ models/local_cpu/*.pth
 
 # Old demo prototype and early draft scripts
 src/app_demo.py
+src/webcam_demo.py
 src/train_quick_baseline.py
 src/train_full_experiment.py
+webcam_capture_*.png
+demo_test_images/
+~$*
+slides/Bao_cao_EcoLite_MFFNet_v3.pptx
 
 # Copyrighted research PDFs (cited in docs/Bao_cao_cuoi_ky_Deep_Learning.md)
 paper/

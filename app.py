@@ -1,9 +1,19 @@
+import base64
+from collections import deque
+import html
+import io
 from pathlib import Path
+import time
 
 import numpy as np
 import streamlit as st
 import torch
 from PIL import Image, UnidentifiedImageError
+
+try:
+    import cv2
+except ImportError:
+    cv2 = None
 
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -20,13 +30,16 @@ VN_LABELS = {
     "trash": "Rác vô cơ / hỗn hợp",
 }
 
+BIN_RECYCLE = "Thùng Tái chế (Màu vàng)"
+BIN_OTHER = "Thùng Rác còn lại (Màu xám)"
+
 BIN_GUIDE = {
-    "cardboard": "Thùng tái chế (Màu vàng)",
-    "glass": "Thùng thủy tinh / Tái chế",
-    "metal": "Thùng tái chế (Màu vàng)",
-    "paper": "Thùng tái chế (Màu trắng / vàng)",
-    "plastic": "Thùng tái chế (Màu vàng)",
-    "trash": "Thùng rác sinh hoạt / vô cơ (Màu xanh)",
+    "cardboard": BIN_RECYCLE,
+    "glass": BIN_RECYCLE,
+    "metal": BIN_RECYCLE,
+    "paper": BIN_RECYCLE,
+    "plastic": BIN_RECYCLE,
+    "trash": BIN_OTHER,
 }
 
 # Màu nhận diện từng nhóm (đã chọn đủ đậm để tương phản tốt với nền sáng và chữ trắng).
@@ -39,17 +52,18 @@ CLASS_COLORS = {
     "trash": "#566259",
 }
 
-# Màu nhãn "bỏ vào thùng nào" bám theo BIN_GUIDE: vàng / trắng-vàng / xanh.
-# Thủy tinh chỉ ghi "Tái chế" nên dùng màu thùng tái chế (vàng).
+# Chuẩn 2 thùng theo Công văn 9368/BTNMT-KSONMT (nhóm rác thực phẩm không có trong TrashNet):
+# - Vàng: chất thải tái sử dụng, tái chế (giấy, bìa cứng, nhựa, kim loại, thủy tinh)
+# - Xám: chất thải rắn sinh hoạt còn lại / hỗn hợp (trash)
 YELLOW = "#f5c400"
-GREEN_BIN = "#1e8e4e"
+GRAY_BIN = "#5b6b73"
 BIN_STYLE = {
     "cardboard": (YELLOW, "#2b2200"),
     "glass": (YELLOW, "#2b2200"),
     "metal": (YELLOW, "#2b2200"),
-    "paper": (f"linear-gradient(90deg, #ffffff 0 50%, {YELLOW} 50% 100%)", "#2b2200"),
+    "paper": (YELLOW, "#2b2200"),
     "plastic": (YELLOW, "#2b2200"),
-    "trash": (GREEN_BIN, "#ffffff"),
+    "trash": (GRAY_BIN, "#ffffff"),
 }
 
 LOW_CONFIDENCE = 60.0  # dưới ngưỡng này sẽ hiện cảnh báo
@@ -177,7 +191,7 @@ header[data-testid="stHeader"], #MainMenu, footer { display: none !important; }
     border: 3px solid var(--green) !important;
     opacity: 1 !important;
 }
-.st-key-modebar button p { font-size: 1.35rem !important; font-weight: 800 !important; }
+.st-key-modebar button p { font-size: 1.05rem !important; font-weight: 800 !important; white-space: nowrap !important; }
 /* đang chọn: nền xanh đặc, chữ trắng */
 .st-key-modebar button[data-testid="stBaseButton-primary"],
 .st-key-modebar button[kind="primary"] { background: var(--green) !important; }
@@ -285,6 +299,54 @@ button:focus-visible, [tabindex]:focus-visible {
 div[data-testid="stImage"] img { border-radius: 14px; border: 3px solid var(--green-pale); width: auto !important; max-width: 100%; max-height: 30vh; object-fit: contain; }
 div[data-testid="stAlert"] * { font-size: 1.15rem !important; }
 
+.preview-card {
+    margin-top: .65rem;
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    padding: .75rem;
+    text-align: center;
+}
+.preview-card img {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    max-height: 360px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 10px;
+    border: 2px solid var(--green-pale);
+}
+.preview-meta {
+    margin-top: .5rem;
+    font-size: .92rem;
+    font-weight: 600;
+    color: var(--muted);
+    word-break: break-all;
+}
+.live-video-card {
+    margin-top: .5rem;
+    background: var(--panel);
+    border: 3px solid var(--green);
+    border-radius: 16px;
+    padding: .5rem;
+    text-align: center;
+}
+.live-video-card img {
+    display: block;
+    width: 100%;
+    max-height: 430px;
+    object-fit: contain;
+    border-radius: 10px;
+}
+.live-status {
+    margin-top: .4rem;
+    font-size: .92rem;
+    font-weight: 700;
+    color: var(--green-deep);
+}
+
 .cam-hint { color: var(--muted); font-size: 1.05rem; line-height: 1.6; margin: .5rem 0 .6rem; }
 
 /* ---------- minh hoa thung rac ---------- */
@@ -383,34 +445,75 @@ div[data-testid="stAlert"] * { font-size: 1.15rem !important; }
 .fill { height: 100%; border-radius: 99px; background: var(--fill); }
 .pct { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 700; }
 
-/* ---------- trạng thái trống: các nhóm rác bằng hình thùng ---------- */
+/* ---------- trạng thái trống: 2 thùng chuẩn + bảng ánh xạ 6 loại rác ---------- */
 .legend {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: end;
-    gap: .35rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1rem;
     margin-top: .5rem;
 }
-.legend-item { min-width: 0; padding: .35rem .1rem; text-align: center; }
+.legend-item {
+    min-width: 0;
+    padding: 1rem .9rem;
+    text-align: center;
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 16px;
+}
 .legend-item .bin-svg {
-    width: min(100%, 6.3rem);
-    max-height: 6.7rem;
-    margin: 0 auto .25rem;
+    width: min(100%, 7.4rem);
+    max-height: 7.8rem;
+    margin: 0 auto .45rem;
 }
 .legend-item b {
     display: block;
     color: var(--ink);
-    font-size: .92rem;
+    font-size: 1.05rem;
     line-height: 1.3;
-    font-weight: 700;
+    font-weight: 800;
 }
 .legend-item span {
     display: block;
     color: var(--muted);
-    font-size: .78rem;
-    line-height: 1.25;
-    margin-top: .15rem;
+    font-size: .88rem;
+    line-height: 1.4;
+    margin-top: .25rem;
 }
+.map-list {
+    margin-top: .9rem;
+    background: var(--panel);
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: .75rem 1rem;
+}
+.map-title {
+    font-size: .92rem;
+    font-weight: 800;
+    color: var(--green-deep);
+    letter-spacing: .04em;
+    margin-bottom: .4rem;
+}
+.map-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+    padding: .28rem 0;
+    font-size: .96rem;
+    border-bottom: 1px solid #e7f2ea;
+}
+.map-row:last-child { border-bottom: none; }
+.map-cls { font-weight: 700; color: var(--ink); }
+.map-arrow { color: var(--muted); font-weight: 700; }
+.map-bin {
+    font-size: .88rem;
+    font-weight: 700;
+    padding: .16rem .65rem;
+    border-radius: 999px;
+}
+.map-bin.recycle { background: #fff3b0; color: #5c4500; border: 1px solid #e0b400; }
+.map-bin.other { background: #e5eaed; color: #263238; border: 1px solid #90a4ae; }
 
 .tips { color: var(--muted); font-size: 1.1rem; line-height: 1.6; margin: 1rem 0 0; font-weight: 500; }
 .fineprint { color: var(--muted); font-size: 1rem; line-height: 1.6; margin: 2.6rem 0 0; padding-top: 1rem; border-top: 2px solid var(--line); }
@@ -418,7 +521,7 @@ div[data-testid="stAlert"] * { font-size: 1.15rem !important; }
 @media (max-width: 900px) {
     .block-container { padding: 1.2rem 1rem 2.5rem; }
     .prow { grid-template-columns: 8.5rem 1fr 3.6rem; gap: .6rem; font-size: 1.05rem; }
-    .legend { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .bin-stage { min-height: 14rem; }
 }
 @media (max-width: 520px) {
@@ -442,21 +545,9 @@ def render_brand():
 
 
 def render_bin_svg(cls, label):
-    if cls == "paper":
-        fill = (
-            '<linearGradient id="bin-fill-paper" x1="0" x2="1" y1="0" y2="0">'
-            '<stop offset="50%" stop-color="#ffffff"/>'
-            f'<stop offset="50%" stop-color="{YELLOW}"/>'
-            "</linearGradient>"
-        )
-        body_fill = "url(#bin-fill-paper)"
-    else:
-        body_fill = BIN_STYLE[cls][0]
-        fill = ""
-
+    body_fill = BIN_STYLE[cls][0]
     return (
         f'<svg class="bin-svg" viewBox="0 0 180 190" role="img" aria-label="{label}">'
-        f"<defs>{fill}</defs>"
         '<ellipse cx="90" cy="177" rx="48" ry="7" fill="#17352b" opacity=".14"/>'
         '<path d="M47 48h86l-7 111a9 9 0 0 1-9 8H63a9 9 0 0 1-9-8z" '
         f'fill="{body_fill}" stroke="#17352b" stroke-opacity=".28" stroke-width="3"/>'
@@ -473,11 +564,34 @@ def render_bin_svg(cls, label):
     )
 
 
-def render_verdict(result):
+def image_to_data_uri(pil_image: Image.Image, max_side: int = 900, quality: int = 86) -> str:
+    """Encode PIL image directly as inline base64 JPEG URI so Streamlit never breaks preview."""
+    preview = pil_image.convert("RGB").copy()
+    preview.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    preview.save(buf, format="JPEG", quality=quality)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f"data:image/jpeg;base64,{b64}"
+
+
+def render_image_preview(pil_image: Image.Image, filename: str = ""):
+    uri = image_to_data_uri(pil_image)
+    w, h = pil_image.size
+    safe_name = html.escape(filename or "Ảnh tải lên")
+    st.markdown(
+        f'<div class="preview-card">'
+        f'<img src="{uri}" alt="{safe_name}"/>'
+        f'<div class="preview-meta">📎 {safe_name} · {w}×{h} px</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def build_verdict_html(result):
     waste_class = result["class_en"]
     confidence = result["confidence"]
     confidence_width = min(100, max(0, confidence))
-    st.markdown(
+    body = (
         '<div class="bin-result">'
         '<div class="bin-result-title">BỎ VÀO THÙNG NÀY</div>'
         '<div class="bin-stage">'
@@ -485,23 +599,26 @@ def render_verdict(result):
         '<div class="bin-check" aria-label="Thùng được đề xuất">✓</div>'
         "</div>"
         f'<div class="bin-result-name">{result["bin_guide"]}</div>'
-        f'<div class="bin-result-guide">Phù hợp với: {result["class_vi"]}</div>'
+        f'<div class="bin-result-guide">{result["class_vi"]} → {result["bin_guide"]}</div>'
         '<div class="bin-confidence">'
         f'Độ tin cậy của mô hình: {confidence:.1f}%'
         '<div class="bin-confidence-track">'
         f'<div class="bin-confidence-fill" style="width:{confidence_width:.1f}%"></div>'
-        "</div></div></div>",
-        unsafe_allow_html=True,
+        "</div></div></div>"
     )
     if confidence < LOW_CONFIDENCE:
-        st.markdown(
+        body += (
             '<div class="notice">Mô hình chưa chắc chắn với ảnh này. '
-            "Hãy thử chụp lại gần hơn, đủ sáng và chỉ có một vật thể trong khung hình.</div>",
-            unsafe_allow_html=True,
+            "Hãy thử chụp lại gần hơn, đủ sáng và chỉ có một vật thể trong khung hình.</div>"
         )
+    return body
 
 
-def render_probs(result):
+def render_verdict(result):
+    st.markdown(build_verdict_html(result), unsafe_allow_html=True)
+
+
+def build_probs_html(result):
     ordered = sorted(result["all_probs"].items(), key=lambda kv: kv[1], reverse=True)
     rows = []
     for i, (cls, p) in enumerate(ordered):
@@ -512,22 +629,37 @@ def render_probs(result):
             f'<div class="track"><div class="fill" style="width:{max(p, 0.5):.1f}%"></div></div>'
             f'<div class="pct">{p:.1f}%</div></div>'
         )
-    st.markdown(
-        '<div class="panel"><h4>Xác suất của từng nhóm</h4>' + "".join(rows) + "</div>",
-        unsafe_allow_html=True,
-    )
+    return '<div class="panel"><h4>Xác suất của từng nhóm</h4>' + "".join(rows) + "</div>"
+
+
+def render_probs(result):
+    st.markdown(build_probs_html(result), unsafe_allow_html=True)
 
 
 def render_empty_state():
-    bins = "".join(
+    cards = (
         '<div class="legend-item">'
-        f'{render_bin_svg(c, BIN_GUIDE[c])}'
-        f'<b>{VN_LABELS[c]}</b><span>{BIN_GUIDE[c]}</span>'
-        "</div>"
+        f'{render_bin_svg("plastic", BIN_RECYCLE)}'
+        f'<b>{BIN_RECYCLE}</b>'
+        '<span>Giấy · Bìa cứng · Nhựa · Kim loại · Thủy tinh → Thùng Tái chế</span>'
+        '</div>'
+        '<div class="legend-item">'
+        f'{render_bin_svg("trash", BIN_OTHER)}'
+        f'<b>{BIN_OTHER}</b>'
+        '<span>Rác vô cơ / hỗn hợp → Thùng Rác còn lại</span>'
+        '</div>'
+    )
+    map_rows = "".join(
+        '<div class="map-row">'
+        f'<span class="map-cls">{VN_LABELS[c]}</span>'
+        '<span class="map-arrow">→</span>'
+        f'<span class="map-bin {"other" if c == "trash" else "recycle"}">{BIN_GUIDE[c]}</span>'
+        '</div>'
         for c in CLASSES
     )
     st.markdown(
-        f'<div class="legend">{bins}</div>'
+        f'<div class="legend">{cards}</div>'
+        f'<div class="map-list"><div class="map-title">QUY ƯỚC 6 LOẠI RÁC → 2 THÙNG</div>{map_rows}</div>'
         '<p class="tips">Ảnh một vật thể, rõ nét và đủ sáng sẽ cho kết quả tốt nhất.</p>',
         unsafe_allow_html=True,
     )
@@ -553,18 +685,32 @@ if not MODEL_PATH.is_file():
 
 model = load_model()
 
-left, right = st.columns([1, 1], gap="large")
+left, right = st.columns([1.08, 1], gap="large")
+
+if "mode" not in st.session_state:
+    st.session_state["mode"] = "upload"
+
+
+def set_mode(m):
+    st.session_state["mode"] = m
+    if m != "webcam":
+        st.session_state["webcam_on"] = False
+
+
+uploaded = None
+captured = None
+image = None
+error = False
+webcam_on = False
+use_roi = True
+video_slot = None
+verdict_slot = None
+probs_slot = None
 
 with left:
-    if "mode" not in st.session_state:
-        st.session_state["mode"] = "upload"
-
-    def set_mode(m):
-        st.session_state["mode"] = m
-
     st.markdown('<p class="mode-title">Chọn cách đưa ảnh vào</p>', unsafe_allow_html=True)
     with st.container(key="modebar"):
-        b1, b2 = st.columns(2, gap="small")
+        b1, b2, b3 = st.columns(3, gap="small")
         with b1:
             st.button(
                 "Tải ảnh lên",
@@ -583,9 +729,16 @@ with left:
                 type="primary" if st.session_state["mode"] == "camera" else "secondary",
                 use_container_width=True,
             )
+        with b3:
+            st.button(
+                "Webcam live",
+                key="btn_webcam",
+                on_click=set_mode,
+                args=("webcam",),
+                type="primary" if st.session_state["mode"] == "webcam" else "secondary",
+                use_container_width=True,
+            )
 
-    uploaded = None
-    captured = None
     st.write("")
     if st.session_state["mode"] == "upload":
         uploaded = st.file_uploader(
@@ -593,7 +746,7 @@ with left:
             type=["jpg", "jpeg", "png", "webp"],
             label_visibility="collapsed",
         )
-    else:
+    elif st.session_state["mode"] == "camera":
         st.markdown(
             '<p class="cam-hint">Cho phép dùng camera, rồi bấm <b>Take Photo</b> dưới khung hình.</p>',
             unsafe_allow_html=True,
@@ -602,11 +755,22 @@ with left:
             "Chụp vật thể cần phân loại",
             label_visibility="collapsed",
         )
+    else:
+        if cv2 is None:
+            st.error("Chưa cài `opencv-python`. Chạy: `python -m pip install opencv-python` rồi thử lại.")
+        else:
+            st.markdown(
+                '<p class="cam-hint">Đưa <b>1 vật thể rác</b> vào khung xanh (ưu tiên nền sáng/ít đồ rối) để nhận diện liên tục trên CPU.</p>',
+                unsafe_allow_html=True,
+            )
+            wc1, wc2 = st.columns([1.2, 1])
+            with wc1:
+                webcam_on = st.toggle("Bật webcam trực tiếp", value=False, key="webcam_on")
+            with wc2:
+                use_roi = st.checkbox("Quét trong khung giữa (ROI)", value=True, key="webcam_roi")
+            video_slot = st.empty()
 
     image_file = uploaded or captured
-
-    image = None
-    error = False
     if image_file is not None:
         try:
             image = Image.open(image_file)
@@ -614,16 +778,21 @@ with left:
         except (UnidentifiedImageError, OSError):
             error = True
         else:
-            # Ảnh camera đã hiển thị sẵn trong widget, chỉ preview ảnh tải lên.
             if uploaded is not None:
-                st.image(
-                    image,
-                    alt="Ảnh đầu vào được tải lên để phân loại",
-                    width="stretch",
-                )
+                render_image_preview(image, uploaded.name)
 
 with right:
-    if error:
+    if st.session_state["mode"] == "webcam":
+        verdict_slot = st.empty()
+        probs_slot = st.empty()
+        if not webcam_on:
+            verdict_slot.markdown(
+                '<div class="notice">Bật nút <b>"Bật webcam trực tiếp"</b> bên trái để bắt đầu quét thời gian thực. '
+                "Tắt nút hoặc đổi chế độ khi muốn dừng camera.</div>",
+                unsafe_allow_html=True,
+            )
+            probs_slot.empty()
+    elif error:
         st.error("Không thể đọc ảnh này. Hãy thử một ảnh JPG, PNG hoặc WebP khác.")
         render_empty_state()
     elif image is None:
@@ -635,8 +804,84 @@ with right:
         with st.expander("Xem xác suất của từng nhóm"):
             render_probs(result)
 
+if st.session_state["mode"] == "webcam" and webcam_on and cv2 is not None:
+    cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
+    if not cap.isOpened():
+        cap = cv2.VideoCapture(0)
+    if not cap.isOpened():
+        video_slot.error("Không mở được webcam (index 0). Hãy đóng các ứng dụng khác đang dùng camera rồi thử lại.")
+    else:
+        prob_hist = deque(maxlen=5)
+        try:
+            while st.session_state.get("webcam_on", False):
+                ok, frame_bgr = cap.read()
+                if not ok:
+                    video_slot.warning("Mất tín hiệu từ webcam.")
+                    break
+                frame_bgr = cv2.flip(frame_bgr, 1)
+                fh, fw = frame_bgr.shape[:2]
+
+                if use_roi:
+                    box = int(min(fh, fw) * 0.62)
+                    x1 = (fw - box) // 2
+                    y1 = (fh - box) // 2
+                    x2, y2 = x1 + box, y1 + box
+                    crop_bgr = frame_bgr[y1:y2, x1:x2]
+                else:
+                    x1, y1, x2, y2 = 0, 0, fw, fh
+                    crop_bgr = frame_bgr
+
+                crop_rgb = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2RGB)
+                pil_crop = Image.fromarray(crop_rgb)
+
+                t0 = time.perf_counter()
+                raw_res = predict_waste(pil_crop, model)
+                infer_ms = (time.perf_counter() - t0) * 1000.0
+
+                # Làm mượt xác suất trên 5 khung hình liên tiếp cho đỡ nhảy nhãn
+                prob_vec = np.array([raw_res["all_probs"][c] for c in CLASSES], dtype=np.float32)
+                prob_hist.append(prob_vec)
+                avg_vec = np.mean(prob_hist, axis=0)
+                pred_idx = int(avg_vec.argmax())
+                pred_cls = CLASSES[pred_idx]
+                smooth_res = {
+                    "class_en": pred_cls,
+                    "class_vi": VN_LABELS[pred_cls],
+                    "confidence": float(avg_vec[pred_idx]),
+                    "bin_guide": BIN_GUIDE[pred_cls],
+                    "all_probs": {CLASSES[i]: float(avg_vec[i]) for i in range(len(CLASSES))},
+                }
+
+                # Vẽ khung ROI & nhãn gọn lên ảnh camera
+                box_color = (62, 122, 15) if smooth_res["confidence"] >= LOW_CONFIDENCE else (0, 165, 255)
+                if use_roi:
+                    cv2.rectangle(frame_bgr, (x1, y1), (x2, y2), box_color, 3)
+                overlay = f"{pred_cls.upper()} {smooth_res['confidence']:.1f}% | {infer_ms:.0f} ms"
+                cv2.rectangle(frame_bgr, (x1, max(0, y1 - 34)), (min(fw, x1 + 360), max(34, y1)), box_color, -1)
+                cv2.putText(
+                    frame_bgr, overlay, (x1 + 8, max(23, y1 - 10)),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 255), 2, cv2.LINE_AA
+                )
+
+                ok_jpg, buf = cv2.imencode(".jpg", frame_bgr, [cv2.IMWRITE_JPEG_QUALITY, 78])
+                if ok_jpg:
+                    b64 = base64.b64encode(buf.tobytes()).decode("ascii")
+                    video_slot.markdown(
+                        f'<div class="live-video-card">'
+                        f'<img src="data:image/jpeg;base64,{b64}" alt="Webcam live"/>'
+                        f'<div class="live-status">● LIVE · {infer_ms:.0f} ms/frame (CPU) · Trung bình mượt 5 khung</div>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
+                verdict_slot.markdown(build_verdict_html(smooth_res), unsafe_allow_html=True)
+                probs_slot.markdown(build_probs_html(smooth_res), unsafe_allow_html=True)
+                time.sleep(0.03)
+        finally:
+            cap.release()
+
 st.markdown(
-    '<p class="fineprint">Kết quả chỉ mang tính tham khảo. Quy định phân loại khác nhau theo địa phương, '
-    "hãy ưu tiên hướng dẫn của đơn vị thu gom nơi bạn sống.</p>",
+    '<p class="fineprint">Quy ước gom nhóm theo Công văn 9368/BTNMT-KSONMT (Luật BVMT 2020): '
+    "nhóm chất thải thực phẩm không nằm trong 6 lớp TrashNet nên demo dùng 2 thùng (Tái chế &amp; Rác còn lại). "
+    "Màu sắc thùng mang tính gợi ý vì quy định có thể khác nhau theo từng địa phương.</p>",
     unsafe_allow_html=True,
 )
