@@ -1,0 +1,7 @@
+Model,Accuracy,Macro F1,cardboard,glass,metal,paper,plastic,trash,Protocol
+ResNet50,95.0,95.3,96.55,95.17,93.94,96.13,92.41,97.56,Colab 224
+MobileNetV2,92.37,92.13,92.17,93.79,94.66,92.22,89.93,90.0,Colab 224
+EfficientNetB0,93.68,93.33,94.74,94.59,94.66,93.99,91.55,90.48,Colab 224
+MFF_MobileNetV2,90.79,91.03,94.83,88.75,94.4,92.47,83.82,91.89,Colab 224
+EcoLite_MFFNet,92.89,92.88,93.91,93.42,93.94,93.33,90.0,92.68,Colab 224
+ResSeMoAdapted *,92.37,92.67,94.02,91.89,92.54,93.33,89.51,94.74,CPU frozen 224

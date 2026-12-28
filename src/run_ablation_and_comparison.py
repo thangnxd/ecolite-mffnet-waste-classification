@@ -14,6 +14,7 @@ Compares 4 architectures + INT8 quantized proposed model:
 import copy
 import glob
 import json
+import argparse
 import os
 import random
 import tempfile
@@ -623,6 +624,10 @@ def quantize_ecolite_static_int8(fp32_model, train_loader, val_loader, test_load
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--with-ressemo", action="store_true",
+                        help="Add ResSeMoAdapted trained from scratch at 96x96")
+    args = parser.parse_args()
     set_seed(42)
     data_dir = os.path.join(PROJECT_ROOT, "data", "trashnet", "dataset-resized")
     class_to_idx = {c: i for i, c in enumerate(CLASSES)}
@@ -714,7 +719,20 @@ def main():
     )
     results.append(res5)
 
-    out_json = get_checkpoint_path("waste_ablation_results.json", for_write=True)
+    filename = "waste_ablation_results.json"
+    if args.with_ressemo:
+        from ressemo import ResSeMoAdapted
+        set_seed(42)
+        res, _ = train_and_evaluate(
+            "ResSeMoAdapted (96x96, scratch)",
+            ResSeMoAdapted(pretrained=False, feature_size=IMG_SIZE // 32),
+            train_loader, val_loader, test_loader, full_loader, class_weights,
+            epochs=22, use_cutmix=False, label_smoothing=0.0,
+            weight_filename="waste_ressemo_96.pth",
+        )
+        results.append(res)
+        filename = "waste_ablation_with_ressemo.json"
+    out_json = get_checkpoint_path(filename, for_write=True)
     payload = {
         "img_size": IMG_SIZE,
         "feat_hw": FEAT_HW,

@@ -46,3 +46,5 @@ docs/project_proposal.html
 docs/*.txt
 slides/Proposal_Deep_Learning_HUST.pptx
 slides/Proposal_Deep_Learning_HUST_v2.pptx
+
+.ressemodeps/

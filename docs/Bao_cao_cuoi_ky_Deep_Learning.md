@@ -164,6 +164,20 @@ Kết quả cho thấy ngay cả khi train từ đầu ở độ phân giải nh
 
 ---
 
+
+### Đánh giá bổ sung trên CPU với ResSeMoAdapted
+
+Nhóm đối chiếu hai checkpoint trên cùng 380 ảnh test TrashNet 224×224, chia phân tầng với seed 42. [ResSeMo (2026)](https://pmc.ncbi.nlm.nih.gov/articles/PMC13172449/) báo cáo 91,3% theo quy trình riêng. Bản điều chỉnh của nhóm dùng MobileNetV3 Large chuẩn torchvision, SE sau stage thứ ba của ResNeXt và phép ghép 1.984 → 256 kênh.
+
+| Mô hình | Đúng | Accuracy | Macro F1 | Plastic F1 | Glass F1 | Trash Recall | ms/ảnh |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ResSeMoAdapted | 351/380 | 92.37% | 0.9267 | 0.8951 | 0.9189 | 90% | 89.48 |
+| EcoLite TorchScript | 353/380 | 92.89% | 0.9288 | 0.9000 | 0.9342 | 95% | 24.21 |
+
+ResSeMoAdapted có 12.048.822 tham số (46,40 MiB cho state_dict). Nhóm giữ cố định hai backbone ImageNet và huấn luyện 641.862 tham số của SE, lớp ghép và đầu phân loại trong 18 epoch bằng AdamW (lr 0,001, weight decay 0,0001), weighted cross entropy, không tăng cường ảnh. Epoch 17 đạt validation cao nhất (349/379). EcoLite dùng checkpoint đã tinh chỉnh toàn mạng. Chênh lệch hai ảnh đúng chưa đủ để kết luận kiến trúc nào tốt hơn.
+
+Thời gian đo trên CPU cục bộ với 4 luồng, batch 1, đầu vào channels-last, 5 lượt làm nóng và 30 lượt đo, bỏ qua đọc và tiền xử lý ảnh. ResSeMo chạy PyTorch eager, EcoLite chạy TorchScript. Tốc độ phản ánh hai cách triển khai này và cần được đọc riêng với bảng Colab.
+
 ## 5. Case Study & Đóng gói Demo
 
 ### 5.1. Case Study 1 — Kiểm thử trên bộ dữ liệu mở TrashNet & Đa vật thể `4-Quadrant Collage`

@@ -1,0 +1,253 @@
+{
+  "model": "ResSeMoAdapted",
+  "protocol": "frozen ImageNet, 18 head epochs",
+  "seed": 42,
+  "split": [
+    1768,
+    379,
+    380
+  ],
+  "classes": [
+    "cardboard",
+    "glass",
+    "metal",
+    "paper",
+    "plastic",
+    "trash"
+  ],
+  "params": 12048822,
+  "trainable": 641862,
+  "size_MiB": 46.4,
+  "best_epoch": 17,
+  "val_correct": [
+    319,
+    338,
+    333,
+    339,
+    339,
+    342,
+    339,
+    341,
+    344,
+    345,
+    346,
+    344,
+    339,
+    347,
+    347,
+    344,
+    349,
+    339
+  ],
+  "val_accuracy": 0.920844327176781,
+  "test_correct": 351,
+  "report": {
+    "cardboard": {
+      "precision": 0.9649122807017544,
+      "recall": 0.9166666666666666,
+      "f1-score": 0.9401709401709402,
+      "support": 60.0
+    },
+    "glass": {
+      "precision": 0.9444444444444444,
+      "recall": 0.8947368421052632,
+      "f1-score": 0.918918918918919,
+      "support": 76.0
+    },
+    "metal": {
+      "precision": 0.8611111111111112,
+      "recall": 1.0,
+      "f1-score": 0.9253731343283582,
+      "support": 62.0
+    },
+    "paper": {
+      "precision": 0.9230769230769231,
+      "recall": 0.9438202247191011,
+      "f1-score": 0.9333333333333333,
+      "support": 89.0
+    },
+    "plastic": {
+      "precision": 0.9142857142857143,
+      "recall": 0.8767123287671232,
+      "f1-score": 0.8951048951048951,
+      "support": 73.0
+    },
+    "trash": {
+      "precision": 1.0,
+      "recall": 0.9,
+      "f1-score": 0.9473684210526315,
+      "support": 20.0
+    },
+    "accuracy": 0.9236842105263158,
+    "macro avg": {
+      "precision": 0.9346384122699912,
+      "recall": 0.9219893437096923,
+      "f1-score": 0.926711607151513,
+      "support": 380.0
+    },
+    "weighted avg": {
+      "precision": 0.9262055442249347,
+      "recall": 0.9236842105263158,
+      "f1-score": 0.9236261079127082,
+      "support": 380.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      55,
+      0,
+      1,
+      4,
+      0,
+      0
+    ],
+    [
+      0,
+      68,
+      3,
+      0,
+      5,
+      0
+    ],
+    [
+      0,
+      0,
+      62,
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      1,
+      1,
+      84,
+      1,
+      0
+    ],
+    [
+      0,
+      3,
+      4,
+      2,
+      64,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      1,
+      0,
+      18
+    ]
+  ],
+  "cpu_ms_4_threads_channels_last": 89.48,
+  "torch": "2.12.0+cpu",
+  "edge_reference": {
+    "model": "EcoLite TorchScript",
+    "test_correct": 353,
+    "report": {
+      "cardboard": {
+        "precision": 0.9818181818181818,
+        "recall": 0.9,
+        "f1-score": 0.9391304347826087,
+        "support": 60.0
+      },
+      "glass": {
+        "precision": 0.9342105263157895,
+        "recall": 0.9342105263157895,
+        "f1-score": 0.9342105263157895,
+        "support": 76.0
+      },
+      "metal": {
+        "precision": 0.8857142857142857,
+        "recall": 1.0,
+        "f1-score": 0.9393939393939394,
+        "support": 62.0
+      },
+      "paper": {
+        "precision": 0.9230769230769231,
+        "recall": 0.9438202247191011,
+        "f1-score": 0.9333333333333333,
+        "support": 89.0
+      },
+      "plastic": {
+        "precision": 0.9402985074626866,
+        "recall": 0.863013698630137,
+        "f1-score": 0.9,
+        "support": 73.0
+      },
+      "trash": {
+        "precision": 0.9047619047619048,
+        "recall": 0.95,
+        "f1-score": 0.926829268292683,
+        "support": 20.0
+      },
+      "accuracy": 0.9289473684210526,
+      "macro avg": {
+        "precision": 0.9283133881916287,
+        "recall": 0.931840741610838,
+        "f1-score": 0.928816250353059,
+        "support": 380.0
+      },
+      "weighted avg": {
+        "precision": 0.930826978729571,
+        "recall": 0.9289473684210526,
+        "f1-score": 0.9286671114786872,
+        "support": 380.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        54,
+        0,
+        2,
+        4,
+        0,
+        0
+      ],
+      [
+        0,
+        71,
+        2,
+        0,
+        3,
+        0
+      ],
+      [
+        0,
+        0,
+        62,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        1,
+        84,
+        0,
+        2
+      ],
+      [
+        0,
+        4,
+        3,
+        3,
+        63,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        19
+      ]
+    ],
+    "cpu_ms_4_threads_channels_last": 24.21
+  }
+}
